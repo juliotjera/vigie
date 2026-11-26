@@ -86,7 +86,7 @@ Diagramme de cas d'utilisation : [uml/cas-utilisation.puml](uml/cas-utilisation.
 ## 1.8 Contraintes
 
 - Application : PHP 8.3+, Laravel 13, MySQL/MariaDB (SQLite accepté pour le développement).
-- Infrastructure : VirtualBox, pfSense CE 2.7, Ubuntu Server 24.04, Zabbix 7.0 LTS.
+- Infrastructure : VirtualBox, pfSense CE 2.7, Debian 13 (netinst), Zabbix 7.0 LTS.
 - Aucune dépendance JavaScript ou CDN : l'interface doit fonctionner hors ligne dans la maquette.
 
 ## 1.9 Livrables

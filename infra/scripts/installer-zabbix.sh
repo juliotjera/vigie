@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installe Zabbix 7.0 LTS (serveur + interface web + agent 2) sur Ubuntu Server 24.04.
+# Installe Zabbix 7.0 LTS (serveur + interface web + agent 2) sur Debian 13.
 # Usage : sudo bash installer-zabbix.sh 'MotDePasseBaseZabbix'
 set -euo pipefail
 
@@ -12,7 +12,10 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 echo "==> Dépôt officiel Zabbix ${VERSION}"
-wget -q "https://repo.zabbix.com/zabbix/${VERSION}/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_${VERSION}+ubuntu24.04_all.deb" -O /tmp/zabbix-release.deb
+# wget et les certificats ne sont pas toujours présents sur une Debian minimale
+apt-get update -q
+DEBIAN_FRONTEND=noninteractive apt-get install -y -q wget ca-certificates
+wget -q "https://repo.zabbix.com/zabbix/${VERSION}/debian/pool/main/z/zabbix-release/zabbix-release_latest_${VERSION}+debian13_all.deb" -O /tmp/zabbix-release.deb
 dpkg -i /tmp/zabbix-release.deb
 apt-get update -q
 

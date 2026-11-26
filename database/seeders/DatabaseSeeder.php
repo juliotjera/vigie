@@ -28,19 +28,19 @@ class DatabaseSeeder extends Seeder
                 [TypeRessource::Wan, 'Bande passante WAN'],
                 [TypeRessource::Ram, 'Mémoire'],
             ]],
-            ['srv-supervision', TypeEquipement::Serveur, '192.168.10.20', 'Ubuntu 24.04, Zabbix 7.0 LTS', [
+            ['srv-supervision', TypeEquipement::Serveur, '192.168.10.20', 'Debian 13, Zabbix 7.0 LTS', [
                 [TypeRessource::Disque, 'Disque /'],
                 [TypeRessource::Ram, 'Mémoire'],
             ]],
-            ['srv-web', TypeEquipement::Serveur, '192.168.20.10', 'Ubuntu 24.04, Nginx (intranet)', [
+            ['srv-web', TypeEquipement::Serveur, '192.168.20.10', 'Debian 13, Nginx (intranet)', [
                 [TypeRessource::Disque, 'Disque /'],
                 [TypeRessource::Ram, 'Mémoire'],
             ]],
-            ['srv-bdd', TypeEquipement::Serveur, '192.168.20.11', 'Ubuntu 24.04, MariaDB', [
+            ['srv-bdd', TypeEquipement::Serveur, '192.168.20.11', 'Debian 13, MariaDB', [
                 [TypeRessource::Disque, 'Disque /'],
                 [TypeRessource::Ram, 'Mémoire'],
             ]],
-            ['srv-fichiers', TypeEquipement::Serveur, '192.168.20.12', 'Ubuntu 24.04, Samba (partages de fichiers)', [
+            ['srv-fichiers', TypeEquipement::Serveur, '192.168.20.12', 'Debian 13, Samba (partages de fichiers)', [
                 [TypeRessource::Disque, 'Disque /'],
                 [TypeRessource::Ram, 'Mémoire'],
             ]],

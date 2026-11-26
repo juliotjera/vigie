@@ -31,7 +31,7 @@
         </x-champ>
         <x-champ nom="zabbix_hostid" libelle="Identifiant de l'hôte Zabbix" :valeur="$equipement->zabbix_hostid" inputmode="numeric"
                  aide="Facultatif. Rempli par la synchronisation." />
-        <x-champ class="pleine-largeur" nom="description" libelle="Description" :valeur="$equipement->description" placeholder="Ubuntu 24.04, Nginx" />
+        <x-champ class="pleine-largeur" nom="description" libelle="Description" :valeur="$equipement->description" placeholder="Debian 13, Nginx" />
         <label class="case pleine-largeur">
             <input type="hidden" name="actif" value="0">
             <input type="checkbox" name="actif" value="1" @checked(old('actif', $equipement->actif))> Collecter les mesures de cet équipement

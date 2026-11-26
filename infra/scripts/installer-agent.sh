@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installe et configure l'agent Zabbix 2 sur un serveur Ubuntu 24.04.
+# Installe et configure l'agent Zabbix 2 sur un serveur Debian 13.
 # Usage : sudo bash installer-agent.sh [--psk]
 #   --psk : chiffre les échanges avec le serveur Zabbix (TLS par clé partagée)
 set -euo pipefail
@@ -13,7 +13,10 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
-wget -q "https://repo.zabbix.com/zabbix/${VERSION}/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_${VERSION}+ubuntu24.04_all.deb" -O /tmp/zabbix-release.deb
+# wget et les certificats ne sont pas toujours présents sur une Debian minimale
+apt-get update -q
+DEBIAN_FRONTEND=noninteractive apt-get install -y -q wget ca-certificates
+wget -q "https://repo.zabbix.com/zabbix/${VERSION}/debian/pool/main/z/zabbix-release/zabbix-release_latest_${VERSION}+debian13_all.deb" -O /tmp/zabbix-release.deb
 dpkg -i /tmp/zabbix-release.deb
 apt-get update -q
 DEBIAN_FRONTEND=noninteractive apt-get install -y -q zabbix-agent2

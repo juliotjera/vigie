@@ -1,6 +1,6 @@
 # 3. Zabbix : supervision et API pour Vigie
 
-## Installation du serveur (srv-supervision, Ubuntu 24.04)
+## Installation du serveur (srv-supervision, Debian 13)
 
 Le script [scripts/installer-zabbix.sh](scripts/installer-zabbix.sh) installe Zabbix 7.0 LTS avec MariaDB, Apache et PHP :
 
@@ -16,7 +16,7 @@ Connexion par défaut : `Admin` / `zabbix`. **Changer ce mot de passe immédiate
 
 ## Agents sur les serveurs
 
-Sur chaque serveur Ubuntu (srv-web, srv-bdd, srv-fichiers) :
+Sur chaque serveur Debian (srv-web, srv-bdd, srv-fichiers) :
 
 ```bash
 sudo bash installer-agent.sh            # agent Zabbix 2, mode passif et actif

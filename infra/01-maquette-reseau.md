@@ -40,10 +40,10 @@ contient la production. pfSense filtre ce qui passe entre les deux : c'est le pr
 | pfsense | Pare-feu / routeur | em0 WAN | DHCP (NAT VirtualBox) | — | pfSense CE 2.7 | 1 Go |
 | | | em1 ADMIN | 192.168.10.1/24 | — | | |
 | | | em2 SERVEURS | 192.168.20.1/24 | — | | |
-| srv-supervision | Zabbix server + frontend | enp0s3 | 192.168.10.20/24 | 192.168.10.1 | Ubuntu Server 24.04 | 2 Go |
-| srv-web | Serveur web (Nginx) | enp0s3 | 192.168.20.10/24 | 192.168.20.1 | Ubuntu Server 24.04 | 1 Go |
-| srv-bdd | Base de données (MariaDB) | enp0s3 | 192.168.20.11/24 | 192.168.20.1 | Ubuntu Server 24.04 | 1 Go |
-| srv-fichiers | Partages (Samba) | enp0s3 | 192.168.20.12/24 | 192.168.20.1 | Ubuntu Server 24.04 | 1 Go |
+| srv-supervision | Zabbix server + frontend | enp0s3 | 192.168.10.20/24 | 192.168.10.1 | Debian 13 | 2 Go |
+| srv-web | Serveur web (Nginx) | enp0s3 | 192.168.20.10/24 | 192.168.20.1 | Debian 13 | 1 Go |
+| srv-bdd | Base de données (MariaDB) | enp0s3 | 192.168.20.11/24 | 192.168.20.1 | Debian 13 | 1 Go |
+| srv-fichiers | Partages (Samba) | enp0s3 | 192.168.20.12/24 | 192.168.20.1 | Debian 13 | 1 Go |
 | PC hôte | Poste admin + Vigie | vboxnet0 | 192.168.10.254/24 | — | Windows | — |
 
 > Avec peu de RAM, `srv-bdd` et `srv-fichiers` sont facultatifs. Deux serveurs suffisent pour la démo.
@@ -52,34 +52,58 @@ DNS : pfSense sert de résolveur (Unbound) pour les deux réseaux. Les serveurs 
 
 ## Réseaux VirtualBox
 
-1. **Fichier → Outils → Gestionnaire de réseau** → créer un réseau *host-only* `vboxnet0` :
-   adresse de l'hôte `192.168.10.254/24`, **serveur DHCP désactivé** (c'est pfSense qui gère le réseau).
+1. La carte **host-only** de VirtualBox (`VirtualBox Host-Only Ethernet Adapter` sous Windows) passe en
+   `192.168.10.254/24`, **serveur DHCP désactivé** (c'est pfSense qui gère le réseau). Dans un PowerShell administrateur :
+   `& 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe' hostonlyif ipconfig 'VirtualBox Host-Only Ethernet Adapter' --ip 192.168.10.254 --netmask 255.255.255.0`
 2. Les VM du réseau SERVEURS utilisent un **réseau interne** nommé `intnet-serveurs`.
-3. VM pfSense, trois cartes : Carte 1 = NAT (WAN), Carte 2 = host-only `vboxnet0` (ADMIN), Carte 3 = réseau interne `intnet-serveurs`.
+3. VM pfSense, trois cartes : Carte 1 = NAT (WAN), Carte 2 = host-only (ADMIN), Carte 3 = réseau interne `intnet-serveurs`.
 
 Le PC hôte est sur le réseau ADMIN : il ouvre l'interface Zabbix (`http://192.168.10.20/zabbix`) et
 Vigie interroge l'API Zabbix directement.
 
-## Configuration IP d'un serveur Ubuntu (netplan)
+## Créer les VM : un seul Debian installé, puis cloné
 
-`/etc/netplan/50-cloud-init.yaml` sur `srv-web` :
+Pourquoi Debian 13 « netinst » plutôt qu'Ubuntu Server : l'image fait 795 Mo au lieu de 3,8 Go, et un seul
+système est installé puis **cloné** dans VirtualBox. Avec une connexion lente, on télécharge donc environ
+trois fois moins, pour les mêmes outils (`apt`, `systemd`, paquets Zabbix officiels pour Debian 13).
 
-```yaml
-network:
-  version: 2
-  ethernets:
-    enp0s3:
-      dhcp4: false
-      addresses: [192.168.20.10/24]
-      routes:
-        - to: default
-          via: 192.168.20.1
-      nameservers:
-        addresses: [192.168.20.1]
+**Étape 1** : créer pfSense et le modèle Debian, depuis `infra/scripts` :
+
+```powershell
+.\creer-maquette.ps1 -IsoPfsense D:\ISO\pfSense-CE-2.7.2-RELEASE-amd64.iso -IsoDebian D:\ISO\debian-13.8.0-amd64-netinst.iso
 ```
 
+**Installer debian-modele** (carte NAT, donc accès Internet pendant l'installation) :
+
+| Écran de l'installateur | Choix |
+|---|---|
+| Langue, pays, clavier | Français, Madagascar, Français |
+| Nom de machine | `debian-modele` |
+| Mot de passe root | **Laisser vide** : le compte créé ensuite reçoit alors `sudo` |
+| Utilisateur | `admin`, avec un mot de passe solide |
+| Partitionnement | Assisté, disque entier, tout dans une seule partition |
+| Miroir | Un miroir proche (France ou Madagascar si proposé) |
+| Logiciels | **Uniquement** « serveur SSH » et « utilitaires usuels du système » (décocher l'environnement de bureau) |
+
+Une fois installé : `sudo apt update && sudo apt upgrade -y`, puis `sudo poweroff`.
+
+**Étape 2** : cloner le modèle pour chaque serveur, sans rien retélécharger :
+
+```powershell
+.\creer-maquette.ps1 -Cloner
+```
+
+**Sur chaque clone**, copier puis lancer [scripts/preparer-clone.sh](scripts/preparer-clone.sh). Il change le
+nom, régénère les identifiants uniques (machine-id, clés SSH) et fixe l'adresse IP :
+
 ```bash
-sudo netplan apply
+sudo bash preparer-clone.sh srv-supervision 192.168.10.20/24 192.168.10.1
+sudo bash preparer-clone.sh srv-web 192.168.20.10/24 192.168.20.1
+```
+
+Vérifier ensuite depuis `srv-web` :
+
+```bash
 ping -c 2 192.168.20.1      # passerelle pfSense
 ping -c 2 192.168.10.20     # serveur Zabbix (autorisé par la règle pfSense 10051)
 ```

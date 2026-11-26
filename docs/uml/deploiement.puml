@@ -12,19 +12,19 @@ node "pfsense\nem1 192.168.10.1 | em2 192.168.20.1" as Pf <<pfSense CE 2.7>> {
   component "NET-SNMP (v3)" as Snmp
 }
 
-node "srv-supervision\n192.168.10.20" as Sup <<Ubuntu 24.04>> {
+node "srv-supervision\n192.168.10.20" as Sup <<Debian 13>> {
   component "Zabbix server 7.0" as ZS
   component "Frontend + API\n(Apache, PHP)" as ZF
   database "MariaDB (zabbix)" as BddZ
 }
 
-node "srv-web\n192.168.20.10" as Web <<Ubuntu 24.04>> {
+node "srv-web\n192.168.20.10" as Web <<Debian 13>> {
   component "Zabbix agent 2" as A1
 }
-node "srv-bdd\n192.168.20.11" as Bdd <<Ubuntu 24.04>> {
+node "srv-bdd\n192.168.20.11" as Bdd <<Debian 13>> {
   component "Zabbix agent 2" as A2
 }
-node "srv-fichiers\n192.168.20.12" as Fic <<Ubuntu 24.04>> {
+node "srv-fichiers\n192.168.20.12" as Fic <<Debian 13>> {
   component "Zabbix agent 2" as A3
 }
 
