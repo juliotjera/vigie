@@ -61,7 +61,8 @@ return [
             'srv-bdd|Mémoire' => ['depart' => 60, 'croissance' => 0.9, 'cycle' => 3, 'bruit' => 1],
             'srv-fichiers|Disque /' => ['depart' => 72, 'croissance' => -0.1, 'cycle' => 0, 'bruit' => 0.3],
             'srv-fichiers|Mémoire' => ['depart' => 30, 'croissance' => 0.0, 'cycle' => 5, 'bruit' => 2],
-            'srv-supervision|Disque /' => ['depart' => 30, 'croissance' => 0.8, 'cycle' => 0, 'bruit' => 0.3],
+            // La base Zabbix grossit ; l'admin a purgé l'historique il y a 3 jours (chute de 30 points)
+            'srv-supervision|Disque /' => ['depart' => 60, 'croissance' => 2.2, 'cycle' => 0, 'bruit' => 0.3, 'nettoyage' => ['jour' => 11, 'baisse' => 30]],
             'srv-supervision|Mémoire' => ['depart' => 55, 'croissance' => 0.05, 'cycle' => 4, 'bruit' => 1.5],
         ],
         'profil_defaut' => ['depart' => 40, 'croissance' => 0.2, 'cycle' => 4, 'bruit' => 2],

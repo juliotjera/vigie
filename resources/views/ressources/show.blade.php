@@ -34,6 +34,32 @@
 
     <x-verdict :ressource="$ressource" :prevision="$p" />
 
+    @if ($ressource->enMaintenance())
+        <div class="maintenance" role="status">
+            <p>
+                <strong>Alertes suspendues jusqu'au {{ $ressource->maintenance_jusqua->translatedFormat('l j F à H \h i') }}</strong>
+                pour maintenance : {{ $ressource->maintenance_motif }}. Les prévisions continuent d'être calculées.
+            </p>
+            @can('administrer')
+                <form method="POST" action="{{ route('maintenance.destroy', $ressource) }}" class="en-ligne">
+                    @csrf @method('DELETE')
+                    <button class="bouton compact" type="submit">Reprendre les alertes</button>
+                </form>
+            @endcan
+        </div>
+    @endif
+
+    @if (in_array($p?->niveau, [\App\Enums\Niveau::Critique, \App\Enums\Niveau::Attention], true))
+        <section class="conseils" aria-labelledby="titre-conseils">
+            <h2 id="titre-conseils">Que faire ?</h2>
+            <ol>
+                @foreach ($ressource->type->conseils() as $conseil)
+                    <li>{{ $conseil['action'] }}@if ($conseil['commande'])<code>{{ $conseil['commande'] }}</code>@endif</li>
+                @endforeach
+            </ol>
+        </section>
+    @endif
+
     <div class="pile">
         <section class="panneau" aria-labelledby="titre-graphique">
             <div class="panneau-tete">
@@ -63,10 +89,14 @@
             <details class="panneau calcul">
                 <summary>Détail du calcul</summary>
                 <ol>
+                    @if ($p->nettoyage_detecte_le)
+                        <li>Un nettoyage a été détecté le {{ $p->nettoyage_detecte_le->translatedFormat('j F à H \h i') }}
+                            (chute brutale de l'utilisation) : les mesures antérieures sont ignorées, car elles fausseraient la tendance.</li>
+                    @endif
                     <li>Vigie trace la droite la plus proche
                         {{ $p->tendance === 'recente'
                             ? 'des mesures des '.config('vigie.prevision.fenetre_recente_heures').' dernières heures, car elles montent au moins deux fois plus vite que sur 7 jours'
-                            : 'des '.$p->nb_mesures.' mesures des '.config('vigie.prevision.fenetre_fond_jours').' derniers jours' }}
+                            : 'des '.$p->nb_mesures.' mesures '.($p->nettoyage_detecte_le ? 'reçues depuis ce nettoyage' : 'des '.config('vigie.prevision.fenetre_fond_jours').' derniers jours') }}
                         (régression linéaire, méthode des moindres carrés) :
                         <code>utilisation = {{ $nombre($p->ordonnee, 2) }} {{ $p->pente_par_jour >= 0 ? '+' : '−' }} {{ $nombre(abs($p->pente_par_jour), 3) }} × jours</code>,
                         les jours étant comptés à partir de maintenant.</li>
@@ -80,9 +110,36 @@
                     </li>
                     <li>Le délai donne l'état : critique sous {{ config('vigie.prevision.jours_critique') }} jours,
                         à surveiller sous {{ config('vigie.prevision.jours_attention') }} jours, normal au-delà.</li>
+                    @if ($fiabilite)
+                        <li>Testée sur l'historique de cette ressource, la méthode s'est trompée en moyenne de
+                            <strong>{{ $nombre($fiabilite['h24']) }} point{{ $fiabilite['h24'] >= 2 ? 's' : '' }}</strong> à 24 heures
+                            ({{ $fiabilite['nb_tests'] }} essais). <a href="{{ route('fiabilite') }}">Voir la fiabilité de toutes les ressources</a>.</li>
+                    @endif
                 </ol>
             </details>
         @endif
+
+        @can('administrer')
+            @unless ($ressource->enMaintenance())
+                <section aria-labelledby="titre-maintenance">
+                    <div class="panneau-tete"><h2 id="titre-maintenance">Planifier une maintenance</h2></div>
+                    <p class="secondaire" style="max-width:72ch;margin-bottom:14px">
+                        Pendant une intervention prévue (sauvegarde, migration, test de charge), suspendez les alertes de cette ressource.
+                        Les prévisions continuent ; si le problème est toujours là à la fin, l'alerte partira.
+                    </p>
+                    <form method="POST" action="{{ route('maintenance.store', $ressource) }}" class="formulaire formulaire-ligne">
+                        @csrf
+                        <x-champ nom="duree" libelle="Durée" type="select">
+                            @foreach (\App\Http\Controllers\MaintenanceController::DUREES as $cle => $libelle)
+                                <option value="{{ $cle }}" @selected(old('duree') === $cle)>{{ $libelle }}</option>
+                            @endforeach
+                        </x-champ>
+                        <x-champ nom="motif" libelle="Motif" placeholder="Sauvegarde complète du serveur" required maxlength="120" />
+                        <button class="bouton" type="submit">Suspendre les alertes</button>
+                    </form>
+                </section>
+            @endunless
+        @endcan
 
         <div class="colonnes-egales">
             <section class="panneau" aria-labelledby="titre-historique">

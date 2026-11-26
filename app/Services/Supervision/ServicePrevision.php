@@ -39,6 +39,7 @@ class ServicePrevision
         $prevision = $ressource->previsions()->create([
             'niveau' => $resultat->niveau,
             'tendance' => $resultat->tendance,
+            'nettoyage_detecte_le' => $resultat->nettoyageDetecteLe,
             'valeur_actuelle' => $resultat->valeurActuelle,
             'pente_par_jour' => $resultat->penteParJour,
             'ordonnee' => $resultat->ordonnee,

@@ -23,10 +23,17 @@ class SaturationPrevue extends Notification
     {
         $ressource = $this->alerte->ressource;
 
-        return (new MailMessage)
-            ->subject(sprintf('[Vigie] %s — %s / %s', $this->alerte->niveau->libelle(), $ressource->equipement->nom, $ressource->libelle))
+        $mail = (new MailMessage)
+            ->subject(sprintf('[Vigie] %s : %s sur %s', $this->alerte->niveau->libelle(), $ressource->libelle, $ressource->equipement->nom))
             ->greeting('Bonjour '.$notifiable->name.',')
             ->line($this->alerte->message)
+            ->line('Premières vérifications :');
+
+        foreach ($ressource->type->conseils() as $i => $conseil) {
+            $mail->line(($i + 1).'. '.$conseil['action'].($conseil['commande'] ? ' : '.$conseil['commande'] : ''));
+        }
+
+        return $mail
             ->action('Voir la ressource', route('ressources.show', $ressource))
             ->line('Une fois la situation traitée, marquez l\'alerte comme prise en charge dans Vigie.');
     }
@@ -34,7 +41,10 @@ class SaturationPrevue extends Notification
     public function toTelegram(object $notifiable): string
     {
         $icone = $this->alerte->niveau === Niveau::Critique ? '🔴' : '🟠';
+        $premier = $this->alerte->ressource->type->conseils()[0];
 
-        return $icone.' Vigie — '.$this->alerte->niveau->libelle()."\n".$this->alerte->message;
+        return $icone.' Vigie, '.mb_strtolower($this->alerte->niveau->libelle())."\n"
+            .$this->alerte->message."\n"
+            .'À faire d\'abord : '.$premier['action'].($premier['commande'] ? ' ('.$premier['commande'].')' : '');
     }
 }

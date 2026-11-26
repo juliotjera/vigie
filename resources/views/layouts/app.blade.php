@@ -23,19 +23,27 @@
                     <span class="compteur">{{ $nbAlertesActives }}<span class="visuellement-cache"> à traiter</span></span>
                 @endif
             </a>
+            <a href="{{ route('fiabilite') }}" @if (request()->routeIs('fiabilite')) aria-current="page" @endif>Fiabilité</a>
+            <a href="{{ route('rapport') }}" @if (request()->routeIs('rapport')) aria-current="page" @endif>Rapport</a>
+            @can('administrer')
+                <span class="separateur-nav" aria-hidden="true"></span>
+                <a href="{{ route('utilisateurs.index') }}" @if (request()->routeIs('utilisateurs.*')) aria-current="page" @endif>Comptes</a>
+                <a href="{{ route('journal') }}" @if (request()->routeIs('journal')) aria-current="page" @endif>Journal</a>
+            @endcan
         </nav>
 
         <div class="session">
-            <span @class(['fraicheur', 'en-retard' => $donneesEnRetard]) title="Source des mesures : {{ $nomSource }}">
+            <span @class(['fraicheur', 'en-retard' => $donneesEnRetard])
+                  title="Source des mesures : {{ $nomSource }}{{ $dernierCycle ? ', dernier cycle le '.$dernierCycle->translatedFormat('j F à H \h i') : '' }}">
                 @if ($dernierCycle)
-                    {{ $donneesEnRetard ? 'Données en retard' : $nomSource }}, mises à jour {{ $dernierCycle->diffForHumans() }}
+                    {{ $donneesEnRetard ? 'En retard' : 'À jour' }}, {{ $dernierCycle->diffForHumans(['short' => true]) }}
                 @else
-                    {{ $nomSource }}, aucune collecte
+                    Aucune collecte
                 @endif
             </span>
             <span class="utilisateur">
                 {{ auth()->user()->name }}
-                <small>{{ auth()->user()->estAdmin() ? 'Administrateur' : 'Lecture seule' }}</small>
+                <small>{{ auth()->user()->libelleRole() }}</small>
             </span>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf

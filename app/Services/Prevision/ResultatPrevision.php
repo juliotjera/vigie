@@ -16,5 +16,6 @@ final readonly class ResultatPrevision
         public ?float $ordonnee = null,
         public ?float $fiabilite = null,
         public ?Carbon $saturationPrevueLe = null,
+        public ?Carbon $nettoyageDetecteLe = null,
     ) {}
 }

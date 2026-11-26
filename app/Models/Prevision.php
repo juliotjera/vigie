@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * Droite de tendance : valeur(t) = ordonnee + pente_par_jour × (jours écoulés depuis calculee_le).
  */
 #[Fillable([
-    'ressource_id', 'niveau', 'tendance', 'valeur_actuelle', 'pente_par_jour', 'ordonnee',
+    'ressource_id', 'niveau', 'tendance', 'nettoyage_detecte_le', 'valeur_actuelle', 'pente_par_jour', 'ordonnee',
     'fiabilite', 'nb_mesures', 'saturation_prevue_le', 'calculee_le',
 ])]
 class Prevision extends Model
@@ -32,6 +32,7 @@ class Prevision extends Model
             'ordonnee' => 'float',
             'fiabilite' => 'float',
             'saturation_prevue_le' => 'datetime',
+            'nettoyage_detecte_le' => 'datetime',
             'calculee_le' => 'datetime',
         ];
     }

@@ -24,6 +24,9 @@ class PredicteurSaturation
 
     private const FACTEUR_ACCELERATION = 2;
 
+    /** Baisse (en points de %) entre deux mesures consécutives qui signale un nettoyage du disque. */
+    private const CHUTE_NETTOYAGE = 10;
+
     public function __construct(
         private int $mesuresMinimum = 6,
         private int $fenetreRecenteHeures = 6,
@@ -48,11 +51,18 @@ class PredicteurSaturation
      */
     public function prevoir(array $mesures, float $seuil, Carbon $maintenant, bool $cumulative = true): ResultatPrevision
     {
+        // Un disque nettoyé (logs purgés, sauvegardes supprimées) chute d'un coup : les mesures d'avant
+        // ne décrivent plus la situation et fausseraient la droite. On ne garde que celles d'après.
+        $nettoyageLe = null;
+        if ($cumulative) {
+            [$mesures, $nettoyageLe] = $this->depuisDernierNettoyage($mesures);
+        }
+
         $nb = count($mesures);
         $valeurActuelle = $nb > 0 ? $mesures[$nb - 1][1] : null;
 
         if ($nb < $this->mesuresMinimum) {
-            return new ResultatPrevision(Niveau::Inconnu, $nb, $valeurActuelle);
+            return new ResultatPrevision(Niveau::Inconnu, $nb, $valeurActuelle, nettoyageDetecteLe: $nettoyageLe);
         }
 
         // Abscisse x = nombre de jours par rapport à maintenant (négatif dans le passé)
@@ -78,7 +88,7 @@ class PredicteurSaturation
 
         // Seuil déjà atteint : critique immédiat, quelle que soit la tendance
         if ($valeurActuelle >= $seuil) {
-            return $this->resultat(Niveau::Critique, $nb, $valeurActuelle, 'fond', $tendances['fond'], $maintenant->copy());
+            return $this->resultat(Niveau::Critique, $nb, $valeurActuelle, 'fond', $tendances['fond'], $maintenant->copy(), $nettoyageLe);
         }
 
         // Retient la tendance qui atteint le seuil le plus tôt
@@ -95,7 +105,7 @@ class PredicteurSaturation
         }
 
         if ($joursRestants === null) {
-            return $this->resultat(Niveau::Ok, $nb, $valeurActuelle, 'fond', $tendances['fond'], null);
+            return $this->resultat(Niveau::Ok, $nb, $valeurActuelle, 'fond', $tendances['fond'], null, $nettoyageLe);
         }
 
         $niveau = match (true) {
@@ -106,10 +116,26 @@ class PredicteurSaturation
 
         $saturation = $maintenant->copy()->addSeconds((int) round($joursRestants * self::SECONDES_PAR_JOUR));
 
-        return $this->resultat($niveau, $nb, $valeurActuelle, $retenue, $tendances[$retenue], $saturation);
+        return $this->resultat($niveau, $nb, $valeurActuelle, $retenue, $tendances[$retenue], $saturation, $nettoyageLe);
     }
 
-    private function resultat(Niveau $niveau, int $nb, float $valeur, string $tendance, ResultatRegression $r, ?Carbon $saturation): ResultatPrevision
+    /**
+     * Coupe la série à la dernière chute brutale (au moins 10 points d'un coup).
+     *
+     * @return array{0: array, 1: ?Carbon} mesures conservées, date du nettoyage
+     */
+    private function depuisDernierNettoyage(array $mesures): array
+    {
+        for ($i = count($mesures) - 1; $i > 0; $i--) {
+            if ($mesures[$i - 1][1] - $mesures[$i][1] >= self::CHUTE_NETTOYAGE) {
+                return [array_values(array_slice($mesures, $i)), $mesures[$i][0]];
+            }
+        }
+
+        return [$mesures, null];
+    }
+
+    private function resultat(Niveau $niveau, int $nb, float $valeur, string $tendance, ResultatRegression $r, ?Carbon $saturation, ?Carbon $nettoyageLe): ResultatPrevision
     {
         return new ResultatPrevision(
             niveau: $niveau,
@@ -120,6 +146,7 @@ class PredicteurSaturation
             ordonnee: $r->ordonnee,
             fiabilite: round($r->r2, 3),
             saturationPrevueLe: $saturation,
+            nettoyageDetecteLe: $nettoyageLe,
         );
     }
 }

@@ -14,14 +14,22 @@ use Illuminate\Support\Facades\Notification;
  * Règles d'alerte :
  *  1. on n'alerte que si le niveau s'aggrave (normal → attention, attention → critique...) ;
  *  2. pas de nouvelle alerte tant qu'une alerte de même gravité ou plus n'a pas été acquittée
- *     (évite d'inonder les admins quand une valeur oscille autour d'une limite).
+ *     (évite d'inonder les admins quand une valeur oscille autour d'une limite) ;
+ *  3. aucune alerte pendant une maintenance planifiée. À la fin de la maintenance, l'état est
+ *     réévalué comme s'il était nouveau : un problème apparu pendant la maintenance est signalé.
  */
 class GestionnaireAlertes
 {
     public function verifier(Ressource $ressource, Prevision $nouvelle, ?Prevision $precedente): ?Alerte
     {
+        if ($ressource->enMaintenance()) {
+            return null;
+        }
+
         $gravite = $nouvelle->niveau->gravite();
-        $graviteAvant = $precedente?->niveau->gravite() ?? 0;
+        $precedenteEnMaintenance = $precedente && $ressource->maintenance_jusqua
+            && $precedente->calculee_le->lte($ressource->maintenance_jusqua);
+        $graviteAvant = $precedenteEnMaintenance ? 0 : ($precedente?->niveau->gravite() ?? 0);
 
         if ($gravite === 0 || $gravite <= $graviteAvant) {
             return null;

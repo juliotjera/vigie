@@ -42,7 +42,7 @@ class SourceSimulation implements SourceMetriques
     }
 
     /**
-     * @param  array{depart: float, croissance: float, cycle: float, bruit: float}  $profil
+     * @param  array{depart: float, croissance: float, cycle: float, bruit: float, nettoyage?: array{jour: float, baisse: float}}  $profil
      * @param  array{debut: int, pente_par_heure: float}|null  $incident
      */
     private function valeur(int $id, int $t, int $origine, array $profil, ?array $incident): float
@@ -54,6 +54,11 @@ class SourceSimulation implements SourceMetriques
             + $profil['croissance'] * $jours
             + $profil['cycle'] * sin(2 * M_PI * ($heure - 9) / 24) // pic d'activité vers 15 h
             + $profil['bruit'] * $this->aleaDeterministe($id, $t);
+
+        // Nettoyage ponctuel (purge de logs, d'historique...) : chute brutale à une date donnée
+        if (isset($profil['nettoyage']) && $jours >= $profil['nettoyage']['jour']) {
+            $valeur -= $profil['nettoyage']['baisse'];
+        }
 
         if ($incident !== null && $t >= $incident['debut']) {
             $valeur += ($t - $incident['debut']) / 3600 * $incident['pente_par_heure'];

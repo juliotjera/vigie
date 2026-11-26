@@ -137,6 +137,6 @@ class InterfaceTest extends TestCase
         Ressource::factory()->create();
         app(CycleSupervision::class)->executer();
 
-        $this->actingAs($this->lecteur)->get('/')->assertSee('Simulation, mises à jour');
+        $this->actingAs($this->lecteur)->get('/')->assertSee('À jour');
     }
 }

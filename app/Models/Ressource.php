@@ -16,7 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * Une ressource surveillée sur un équipement (disque, mémoire, lien WAN).
  * Toutes les valeurs sont des taux d'utilisation en %.
  */
-#[Fillable(['equipement_id', 'type', 'libelle', 'zabbix_itemid', 'seuil', 'derniere_collecte_le'])]
+#[Fillable([
+    'equipement_id', 'type', 'libelle', 'zabbix_itemid', 'seuil', 'derniere_collecte_le',
+    'maintenance_jusqua', 'maintenance_motif',
+])]
 class Ressource extends Model
 {
     /** @use HasFactory<RessourceFactory> */
@@ -28,7 +31,14 @@ class Ressource extends Model
             'type' => TypeRessource::class,
             'seuil' => 'integer',
             'derniere_collecte_le' => 'datetime',
+            'maintenance_jusqua' => 'datetime',
         ];
+    }
+
+    /** Pendant une maintenance planifiée, les prévisions continuent mais aucune alerte n'est envoyée. */
+    public function enMaintenance(): bool
+    {
+        return $this->maintenance_jusqua?->isFuture() ?? false;
     }
 
     public function equipement(): BelongsTo
