@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\TypeRessource;
 use App\Http\Requests\EquipementRequest;
 use App\Models\Equipement;
+use App\Models\Journal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -38,6 +39,7 @@ class EquipementController extends Controller
     public function store(EquipementRequest $request): RedirectResponse
     {
         $equipement = Equipement::create($request->validated());
+        Journal::noter('equipement.creation', "Équipement {$equipement->nom} ({$equipement->adresse_ip}) ajouté.");
 
         return redirect()->route('equipements.show', $equipement)
             ->with('succes', 'Équipement ajouté. Déclarez maintenant ses ressources à surveiller.');
@@ -50,7 +52,13 @@ class EquipementController extends Controller
 
     public function update(EquipementRequest $request, Equipement $equipement): RedirectResponse
     {
-        $equipement->update($request->validated());
+        $equipement->fill($request->validated());
+        $modifie = array_keys($equipement->getDirty());
+        $equipement->save();
+
+        if ($modifie !== []) {
+            Journal::noter('equipement.modification', "Équipement {$equipement->nom} modifié (".implode(', ', $modifie).').');
+        }
 
         return redirect()->route('equipements.show', $equipement)->with('succes', 'Équipement modifié.');
     }
@@ -58,6 +66,7 @@ class EquipementController extends Controller
     public function destroy(Equipement $equipement): RedirectResponse
     {
         $equipement->delete();
+        Journal::noter('equipement.suppression', "Équipement {$equipement->nom} supprimé avec son historique.");
 
         return redirect()->route('equipements.index')->with('succes', "Équipement « {$equipement->nom} » supprimé.");
     }

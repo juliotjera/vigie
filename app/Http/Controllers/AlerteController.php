@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Alerte;
+use App\Models\Journal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -28,6 +29,7 @@ class AlerteController extends Controller
     {
         if ($alerte->acquittee_le === null) {
             $alerte->update(['acquittee_par' => $request->user()->id, 'acquittee_le' => now()]);
+            Journal::noter('alerte.prise_en_charge', 'Alerte prise en charge : '.$alerte->message);
         }
 
         return back()->with('succes', 'Alerte prise en charge.');

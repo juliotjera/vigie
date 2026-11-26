@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Journal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,13 +22,17 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($identifiants, $request->boolean('souvenir'))) {
+        // Un compte désactivé est refusé avec le même message : on ne révèle pas qu'il existe
+        if (! Auth::attempt([...$identifiants, 'actif' => true], $request->boolean('souvenir'))) {
+            Journal::noter('connexion.echec', "Échec de connexion pour {$identifiants['email']}.");
+
             return back()
                 ->withErrors(['email' => 'Adresse e-mail ou mot de passe incorrect.'])
                 ->onlyInput('email');
         }
 
         $request->session()->regenerate();
+        Journal::noter('connexion', 'Connexion.');
 
         return redirect()->intended(route('tableau-de-bord'));
     }
