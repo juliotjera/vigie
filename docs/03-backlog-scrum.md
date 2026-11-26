@@ -47,7 +47,22 @@ Estimation en points (suite de Fibonacci).
 | US13 | E6 | En tant qu'admin, je veux gérer équipements, ressources et seuils | CRUD avec validation ; lecteur bloqué (403) | 5 | 3 |
 | US14 | E3 | En tant que présentateur, je veux simuler un incident pendant la démo | `vigie:incident` et script `remplir-disque.sh` | 3 | 3 |
 
-**Total : 70 points sur 3 sprints.**
+### Sprint 4 : exploitation et qualité (ajouté après la première démo)
+
+| ID | Epic | User story | Critères d'acceptation | Pts |
+|---|---|---|---|---|
+| US15 | E6 | En tant qu'admin, je veux gérer les comptes de l'équipe | Création, rôle, désactivation ; mot de passe fort ; un admin ne peut pas se retirer ses droits ; compte désactivé déconnecté | 5 |
+| US16 | E5 | En tant qu'admin, je veux suspendre les alertes pendant une maintenance | Durée et motif ; prévisions maintenues ; problème signalé à la fin si toujours présent | 3 |
+| US17 | E5 | En tant que technicien, je veux savoir quoi faire quand une alerte arrive | Vérifications et commandes par type de ressource, sur la page, dans l'e-mail et dans Telegram | 2 |
+| US18 | E3 | En tant qu'admin, je veux que le nettoyage d'un disque ne fausse pas la prévision | Chute d'au moins 10 points détectée ; tendance recalculée sur les mesures suivantes | 3 |
+| US19 | E3 | En tant que jury ou responsable, je veux savoir si les prévisions sont justes | Validation glissante sur l'historique ; écart moyen à 24 h et 72 h par ressource | 5 |
+| US20 | E6 | En tant que responsable, je veux savoir qui a changé quoi | Journal non modifiable : connexions, seuils, équipements, maintenances, alertes, comptes | 3 |
+| US21 | E4 | En tant que responsable, je veux un rapport de la semaine | Page imprimable en PDF : ressources à traiter, alertes, délai de prise en charge, changements | 3 |
+| US22 | E2 | En tant qu'intégrateur, je veux lire les prévisions depuis un autre outil | API REST en lecture, jeton Sanctum, 60 requêtes par minute | 3 |
+| US23 | E4 | En tant que technicien d'astreinte, je veux un thème sombre | Suit le système, bascule manuelle mémorisée, contrastes AA | 1 |
+
+**Total : 70 points sur 3 sprints, puis 28 points au sprint 4.** Les tests automatisés passent de 40 à 62,
+et l'intégration continue (GitHub Actions) les lance à chaque envoi.
 
 ## Planification
 

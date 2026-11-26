@@ -58,6 +58,14 @@ Diagramme de cas d'utilisation : [uml/cas-utilisation.puml](uml/cas-utilisation.
 | BF09 | Ajouter, modifier ou supprimer un équipement ou une ressource, et régler son seuil | Admin | Important |
 | BF10 | Lancer un cycle manuellement depuis l'interface | Admin | Utile |
 | BF11 | Simuler un incident pour la démonstration | Admin (CLI) | Utile |
+| BF12 | Gérer les comptes de l'équipe (création, rôle, désactivation) | Admin | Indispensable |
+| BF13 | Suspendre les alertes d'une ressource pendant une maintenance planifiée | Admin | Important |
+| BF14 | Indiquer, pour chaque alerte, les premières vérifications à faire | Système | Important |
+| BF15 | Ignorer l'historique antérieur à un nettoyage du disque | Système | Important |
+| BF16 | Mesurer la fiabilité réelle des prévisions sur l'historique | Tous | Important |
+| BF17 | Tracer toutes les actions dans un journal non modifiable | Admin | Important |
+| BF18 | Produire un rapport hebdomadaire imprimable | Tous | Utile |
+| BF19 | Exposer les prévisions par une API REST authentifiée par jeton | Système externe | Utile |
 
 ## 1.7 Besoins non fonctionnels
 

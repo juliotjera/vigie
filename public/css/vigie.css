@@ -9,6 +9,11 @@
     --indigo: #2e3d9e;
     --indigo-fonce: #222f81;
     --indigo-clair: #eff0fb;
+    --action: #2e3d9e;
+    --action-survol: #222f81;
+    --piste: #e3e5ed;
+    --grille: #eaebf1;
+    --critique-bord: #efbec4;
 
     --fond: #eff0f5;
     --surface: #ffffff;
@@ -130,7 +135,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 .message-flash {
     margin-bottom: 24px; padding: 10px 14px; border-radius: 4px;
-    background: var(--ok-fond); color: #26511f;
+    background: var(--ok-fond); color: var(--ok);
 }
 
 /* ---------- État (forme + couleur + mot, lisible aussi sans les couleurs) ---------- */
@@ -166,8 +171,8 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .zone-proche {
     position: absolute; left: 0; top: 0; bottom: 24px;
-    background: linear-gradient(to right, var(--critique-fond), rgba(252, 238, 240, .3));
-    border-right: 1px solid #efbec4;
+    background: linear-gradient(to right, var(--critique-fond), transparent);
+    border-right: 1px solid var(--critique-bord);
 }
 .zone-proche span {
     position: absolute; right: 8px; top: 4px; font-size: .75rem; color: var(--critique); font-weight: 550;
@@ -232,7 +237,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* Jauge d'utilisation avec repère du seuil */
 .jauge { display: flex; align-items: center; gap: 10px; min-width: 160px; }
-.jauge-piste { position: relative; flex: 1; height: 6px; background: #e3e5ed; border-radius: 3px; }
+.jauge-piste { position: relative; flex: 1; height: 6px; background: var(--piste); border-radius: 3px; }
 .jauge-remplie { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--ok-marque); }
 .jauge-remplie.attention { background: var(--attention-marque); }
 .jauge-remplie.critique { background: var(--critique-marque); }
@@ -263,10 +268,10 @@ a:hover { text-decoration-thickness: 2px; }
     font: inherit; font-size: .875rem; font-weight: 550; text-decoration: none; cursor: pointer; white-space: nowrap;
 }
 .bouton:hover { background: var(--surface-douce); }
-.bouton.principal { background: var(--indigo); border-color: var(--indigo); color: #fff; }
-.bouton.principal:hover { background: var(--indigo-fonce); }
+.bouton.principal { background: var(--action); border-color: var(--action); color: #fff; }
+.bouton.principal:hover { background: var(--action-survol); border-color: var(--action-survol); }
 .bouton.danger { color: var(--critique); }
-.bouton.danger:hover { background: var(--critique-fond); border-color: #efbec4; }
+.bouton.danger:hover { background: var(--critique-fond); border-color: var(--critique-bord); }
 .bouton.compact { min-height: 30px; padding: 0 10px; font-size: .8125rem; }
 form.en-ligne { display: inline; margin: 0; }
 
@@ -317,7 +322,7 @@ form.en-ligne { display: inline; margin: 0; }
 /* ---------- Graphique ---------- */
 
 .graphique { width: 100%; height: auto; display: block; }
-.graphique .grille { stroke: #eaebf1; stroke-width: 1; }
+.graphique .grille { stroke: var(--grille); stroke-width: 1; }
 .graphique .texte-axe { fill: var(--encre-3); font: 11px var(--police); }
 .graphique .aire { fill: rgba(46, 61, 158, .07); }
 .graphique .courbe { fill: none; stroke: var(--lien); stroke-width: 1.8; stroke-linejoin: round; }
@@ -326,7 +331,7 @@ form.en-ligne { display: inline; margin: 0; }
 .graphique .projection { stroke: var(--encre); stroke-width: 1.8; stroke-dasharray: 2 4; stroke-linecap: round; }
 .graphique .maintenant { stroke: var(--encre-3); stroke-width: 1; }
 .graphique .zone-future { fill: var(--surface-douce); }
-.graphique .point-saturation { fill: var(--critique-marque); stroke: #fff; stroke-width: 2; }
+.graphique .point-saturation { fill: var(--critique-marque); stroke: var(--surface); stroke-width: 2; }
 .graphique .texte-saturation { fill: var(--critique); font: 600 11.5px var(--police); }
 .legende { display: flex; gap: 20px; flex-wrap: wrap; font-size: .8125rem; color: var(--encre-2); padding: 6px 0 0; }
 .legende span::before { content: ""; display: inline-block; width: 18px; vertical-align: middle; margin-right: 7px; border-top: 2px solid; }
@@ -455,4 +460,38 @@ tr.inactif td { color: var(--encre-3); }
     .session { margin-left: auto; }
     .navigation { order: 3; flex-basis: 100%; margin-left: -12px; }
     .navigation a { padding: 12px; }
+}
+
+/* ---------- Thème sombre ----------
+   Mêmes teintes triadiques, éclaircies pour rester lisibles sur fond sombre (contrastes ≥ 4,5:1).
+   Suit le réglage du système, sauf choix explicite avec le bouton « Thème » (data-theme). */
+@media screen and (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --indigo: #8493f5; --indigo-fonce: #6f80f0; --indigo-clair: #242842;
+        --action: #3749be; --action-survol: #4459d4;
+        --fond: #14161f; --surface: #15171f; --surface-douce: #1f2130;
+        --encre: #e6e7f0; --encre-2: #b5b7c5; --encre-3: #9b9eab;
+        --trait: #2f3242; --trait-fort: #4a4d60; --focus: #9aa6ff;
+        --piste: #2c2f40; --grille: #23263a; --critique-bord: #6b2a33;
+        --critique: #f88191; --critique-marque: #e74057; --critique-fond: #3a1a1f;
+        --attention: #f5b047; --attention-marque: #f08e0f; --attention-fond: #33281a;
+        --ok: #7eca72; --ok-marque: #56ab49; --ok-fond: #1c2e1a;
+        --inconnu: #9b9eab; --inconnu-marque: #75798a;
+    }
+}
+@media screen {
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --indigo: #8493f5; --indigo-fonce: #6f80f0; --indigo-clair: #242842;
+    --action: #3749be; --action-survol: #4459d4;
+    --fond: #14161f; --surface: #15171f; --surface-douce: #1f2130;
+    --encre: #e6e7f0; --encre-2: #b5b7c5; --encre-3: #9b9eab;
+    --trait: #2f3242; --trait-fort: #4a4d60; --focus: #9aa6ff;
+    --piste: #2c2f40; --grille: #23263a; --critique-bord: #6b2a33;
+    --critique: #f88191; --critique-marque: #e74057; --critique-fond: #3a1a1f;
+    --attention: #f5b047; --attention-marque: #f08e0f; --attention-fond: #33281a;
+    --ok: #7eca72; --ok-marque: #56ab49; --ok-fond: #1c2e1a;
+    --inconnu: #9b9eab; --inconnu-marque: #75798a;
+}
 }

@@ -21,7 +21,7 @@ Ouvrir `http://localhost:8000` et se connecter avec `admin@vigie.test` / `passwo
 | 5:30 | Recharger la page de srv-fichiers | Passage en **Critique** avec « tendance récente — accélération » : saturation prévue dans environ 3 h, alors que le seuil n'est **pas encore atteint** |
 | 6:30 | Page **Alertes** | La nouvelle alerte ; message envoyé (e-mail visible dans `storage/logs/laravel.log`, ou Telegram si configuré) ; **acquitter** |
 | 7:30 | Se reconnecter en `lecteur@vigie.test` | Pas de bouton d'administration ; une URL d'administration tapée à la main renvoie 403 |
-| 8:30 | `php artisan test` | 40 tests au vert |
+| 8:30 | `php artisan test` | 62 tests au vert, et la page Fiabilité pour montrer que les prévisions sont justes |
 | 9:00 | Conclusion | Réactif → prédictif ; perspectives |
 
 Remise à zéro après la démo : `php artisan vigie:incident srv-fichiers --annuler`.

@@ -41,6 +41,7 @@ des caractères aide à la lecture. Chiffres tabulaires partout, pour que les po
 | Les libellés décrivent l'action : « Actualiser les prévisions », « Prendre en charge » | Le bouton dit ce qui va se passer |
 | Lien « Aller au contenu », `aria-current`, focus visible, erreurs reliées aux champs (`aria-describedby`) | Navigation au clavier et lecteurs d'écran |
 | Mise en page testée à 375 px de large | Consultation depuis un téléphone pendant une astreinte |
+| **Thème sombre** : mêmes teintes triadiques éclaircies (indigo `#8493f5`, cramoisi `#f88191`, vert `#7eca72`, ambre `#f5b047`), contrastes ≥ 4,5:1 ; suit le système, bascule manuelle mémorisée ; l’impression reste toujours claire | Écran mural dans une salle sombre, astreinte de nuit |
 
 ## Ce qui a été volontairement évité
 

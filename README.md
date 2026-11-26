@@ -52,8 +52,28 @@ Dans `.env` : `DB_CONNECTION=mysql`, `DB_DATABASE=vigie`, `DB_USERNAME=root`, `D
 | `php artisan vigie:cycle` | Collecte les mesures et recalcule toutes les prévisions (planifiée toutes les 10 min) |
 | `php artisan vigie:synchroniser` | Importe hôtes et items depuis Zabbix (mode `zabbix`) |
 | `php artisan vigie:incident srv-fichiers` | Démo : simule un disque qui se remplit vite (`--annuler` pour revenir) |
+| `php artisan vigie:jeton admin@vigie.test grafana` | Crée un jeton pour l'API REST (affiché une seule fois) |
 | `php artisan model:prune` | Purge les mesures et prévisions de plus de 30 jours (planifiée chaque nuit) |
-| `php artisan test` | Lance les tests automatisés |
+| `php artisan test` | Lance les 62 tests automatisés (aussi lancés par GitHub Actions à chaque envoi) |
+
+## Fonctionnalités
+
+| Page | Ce qu'on y trouve |
+|---|---|
+| Vue d'ensemble | Échéancier des saturations sur 30 jours, ressources triées par urgence, alertes à traiter |
+| Ressource | Phrase de prévision, actions conseillées, courbe et tendance, détail du calcul, fiabilité mesurée, maintenance planifiée |
+| Alertes | Alertes à traiter et historique, prise en charge |
+| Fiabilité | Écart réel des prévisions à 24 h et 72 h, mesuré sur l'historique |
+| Rapport | Bilan de la semaine, imprimable ou enregistrable en PDF |
+| Comptes, Journal | Gestion de l'équipe et traçabilité de toutes les actions (administrateurs) |
+
+API REST en lecture seule (jeton Sanctum) :
+
+```bash
+curl -H "Authorization: Bearer <jeton>" http://localhost:8000/api/ressources?niveau=critique
+curl -H "Authorization: Bearer <jeton>" "http://localhost:8000/api/ressources/5?heures=24"
+curl -H "Authorization: Bearer <jeton>" http://localhost:8000/api/alertes
+```
 
 ## Brancher la vraie maquette
 
