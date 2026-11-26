@@ -38,6 +38,17 @@
             "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate:fresh --seed --force"
         ],
+        "start": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan serve --port=8030"
+        ],
+        "planificateur": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan schedule:work"
+        ],
+        "demo": [
+            "@php artisan migrate:fresh --seed --force"
+        ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"

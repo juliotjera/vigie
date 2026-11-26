@@ -22,22 +22,26 @@ srv-bdd ─┘                     historique                 │        + alert
 Prérequis : PHP 8.3+ avec `pdo_sqlite` (ou MySQL), Composer.
 
 ```bash
-composer install
-cp .env.example .env
-php artisan key:generate
-touch database/database.sqlite          # PowerShell : New-Item database/database.sqlite
-php artisan migrate:fresh --seed        # comptes + maquette simulée + 14 jours d'historique
-php artisan serve
+composer setup     # installe, crée .env et la base, charge la maquette simulée (14 jours d'historique)
+composer start     # lance le serveur sur http://localhost:8030
 ```
 
-Ouvrir http://localhost:8000.
+Ouvrir http://localhost:8030.
+
+| Commande Composer | Équivalent | Rôle |
+|---|---|---|
+| `composer setup` | `composer install`, `key:generate`, `migrate:fresh --seed` | Première installation |
+| `composer start` | `php artisan serve --port=8030` | Lance l'application |
+| `composer planificateur` | `php artisan schedule:work` | Collecte et prévisions toutes les 10 minutes (second terminal) |
+| `composer demo` | `php artisan migrate:fresh --seed` | Remet les données de démonstration à zéro |
+| `composer test` | `php artisan test` | Lance les tests |
 
 | Compte | Mot de passe | Droits |
 |---|---|---|
 | `admin@vigie.test` | `password` | Tout, dont la gestion des équipements, l'acquittement des alertes et le lancement d'un cycle |
 | `lecteur@vigie.test` | `password` | Consultation |
 
-Pour garder les données à jour, lancer `php artisan schedule:work` dans un second terminal :
+Pour garder les données à jour, lancer `composer planificateur` dans un second terminal :
 un cycle s'exécute toutes les 10 minutes.
 
 ### MySQL plutôt que SQLite
