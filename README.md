@@ -74,6 +74,7 @@ Alertes Telegram : renseigner `TELEGRAM_BOT_TOKEN` (créé avec @BotFather) et `
 | [docs/03-backlog-scrum.md](docs/03-backlog-scrum.md) | Vision, epics, user stories, sprints, définition de « Terminé », traçabilité |
 | [docs/04-prevision.md](docs/04-prevision.md) | La régression linéaire expliquée, avec un exemple calculé à la main |
 | [docs/05-scenario-demo.md](docs/05-scenario-demo.md) | Déroulé de la soutenance et questions probables du jury |
+| [docs/06-charte-graphique.md](docs/06-charte-graphique.md) | Palette triadique, typographie, règles d'IHM et d'accessibilité |
 | [infra/](infra) | Maquette réseau, pfSense, Zabbix, scripts d'installation et de démo |
 
 Les fichiers `.puml` s'ouvrent avec l'extension PlantUML de VS Code ou sur plantuml.com.
