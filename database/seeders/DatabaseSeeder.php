@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Enums\TypeEquipement;
 use App\Enums\TypeRessource;
 use App\Models\Equipement;
-use App\Models\User;
 use App\Services\Supervision\CycleSupervision;
 use Illuminate\Database\Seeder;
 
@@ -17,8 +16,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(CycleSupervision $cycle): void
     {
-        User::factory()->admin()->create(['name' => 'Administrateur réseau', 'email' => 'admin@vigie.test']);
-        User::factory()->create(['name' => 'Technicien (lecture)', 'email' => 'lecteur@vigie.test']);
+        $this->call(ComptesSeeder::class);
+
+        // Avec Zabbix, les équipements viennent de « php artisan vigie:synchroniser »
+        if (config('vigie.source') !== 'simulation') {
+            return;
+        }
 
         $maquette = [
             ['pfsense', TypeEquipement::PareFeu, '192.168.10.1', 'Pare-feu / routeur pfSense CE (passerelle LAN, sortie WAN)', [
@@ -57,8 +60,7 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        if (config('vigie.source') === 'simulation') {
-            $cycle->executer();
-        }
+        // Premier cycle : génère 14 jours d'historique et calcule les prévisions
+        $cycle->executer();
     }
 }
