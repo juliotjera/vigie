@@ -1,8 +1,7 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Planification : lancer « php artisan schedule:work » (ou une tâche cron « schedule:run » chaque minute)
+Schedule::command('vigie:cycle')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('model:prune')->dailyAt('03:00');

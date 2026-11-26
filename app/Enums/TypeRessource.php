@@ -17,6 +17,15 @@ enum TypeRessource: string
         };
     }
 
+    /**
+     * Une ressource cumulative ne fait que se remplir (un disque).
+     * La mémoire et la bande passante suivent un cycle jour/nuit.
+     */
+    public function estCumulative(): bool
+    {
+        return $this === self::Disque;
+    }
+
     public function seuilParDefaut(): int
     {
         return match ($this) {

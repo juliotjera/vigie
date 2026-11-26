@@ -58,7 +58,7 @@ class Prevision extends Model
         return $this->ordonnee + $this->pente_par_jour * $jours;
     }
 
-    /** Temps restant avant saturation, par exemple « dans 3 jours et 4 heures ». */
+    /** Temps restant avant saturation, par exemple « dans 3 jours ». */
     public function delaiLisible(): ?string
     {
         if ($this->saturation_prevue_le === null) {
@@ -71,8 +71,7 @@ class Prevision extends Model
 
         return 'dans '.$this->calculee_le->diffForHumans($this->saturation_prevue_le, [
             'syntax' => Carbon::DIFF_ABSOLUTE,
-            'parts' => 2,
-            'join' => ' et ',
+            'parts' => 1,
         ]);
     }
 
