@@ -40,7 +40,7 @@
                 <h2 id="titre-graphique">Évolution sur 7 jours et tendance prévue</h2>
                 @if ($p)<span class="discret petit">Calculée {{ $p->calculee_le->diffForHumans() }}</span>@endif
             </div>
-            <div style="padding:14px 8px 4px">
+            <div style="padding-top:8px">
                 <x-graphique :ressource="$ressource" :mesures="$mesures" :prevision="$p" :hauteur="300" />
             </div>
             <div class="legende" aria-hidden="true">

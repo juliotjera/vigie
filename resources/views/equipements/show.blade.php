@@ -55,7 +55,7 @@
     @endif
 
     @can('administrer')
-        <section class="panneau" style="margin-top:24px;max-width:780px" aria-labelledby="titre-ajout">
+        <section class="panneau" style="margin-top:56px;max-width:780px" aria-labelledby="titre-ajout">
             <div class="panneau-tete"><h2 id="titre-ajout">Surveiller une nouvelle ressource</h2></div>
             <form method="POST" action="{{ route('ressources.store', $equipement) }}" class="panneau-corps formulaire deux-colonnes">
                 @csrf

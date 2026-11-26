@@ -11,7 +11,7 @@
     </div>
 
     <section class="panneau">
-        <nav class="onglets" aria-label="Filtrer les alertes" style="padding:0 12px">
+        <nav class="onglets" aria-label="Filtrer les alertes">
             <a href="{{ route('alertes.index') }}" @if ($filtre !== 'toutes') aria-current="page" @endif>À traiter</a>
             <a href="{{ route('alertes.index', ['filtre' => 'toutes']) }}" @if ($filtre === 'toutes') aria-current="page" @endif>Historique complet</a>
         </nav>

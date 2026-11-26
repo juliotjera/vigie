@@ -37,11 +37,13 @@ des caractères aide à la lecture. Chiffres tabulaires partout, pour que les po
 | Chaque ressource commence par **une phrase en français clair** (« Atteindra 90 % dans 3 heures… ») | La réponse avant les chiffres ; le détail du calcul reste disponible dans un bloc repliable |
 | L'en-tête affiche la **fraîcheur des données** et passe en ambre après 30 min sans mise à jour | Une prévision calculée sur des données anciennes est trompeuse |
 | La vue d'ensemble se **recharge toutes les 5 minutes** si l'onglet est visible | Utilisable sur un écran de supervision |
+| **Aucun cadre autour des blocs** : la structure vient des titres, des espacements et des lignes des tableaux | Moins de bruit visuel ; seules les séparations qui ont un sens (lignes de tableau, axe de l’échéancier) sont tracées |
 | Les libellés décrivent l'action : « Actualiser les prévisions », « Prendre en charge » | Le bouton dit ce qui va se passer |
 | Lien « Aller au contenu », `aria-current`, focus visible, erreurs reliées aux champs (`aria-describedby`) | Navigation au clavier et lecteurs d'écran |
 | Mise en page testée à 375 px de large | Consultation depuis un téléphone pendant une astreinte |
 
 ## Ce qui a été volontairement évité
 
-Les cartes identiques avec ombre portée, les libellés en majuscules espacées, les dégradés décoratifs,
+Les cadres autour de chaque bloc (cartes avec bordure, ombre ou bandeau coloré à gauche), les libellés en majuscules
+espacées, les dégradés décoratifs,
 les grands chiffres d'indicateurs sans contexte, et toute bibliothèque JavaScript ou police externe.
