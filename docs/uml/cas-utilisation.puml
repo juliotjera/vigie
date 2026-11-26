@@ -1,0 +1,47 @@
+@startuml cas-utilisation
+title Vigie — Diagramme de cas d'utilisation
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Technicien\n(lecteur)" as Lecteur
+actor "Administrateur\nréseau" as Admin
+actor "Planificateur\n(cron)" as Cron
+actor "Zabbix" as Zabbix <<système>>
+actor "Telegram / SMTP" as Notif <<système>>
+
+Lecteur <|-- Admin
+
+rectangle "Vigie" {
+  usecase "S'authentifier" as UC1
+  usecase "Consulter le tableau de bord" as UC2
+  usecase "Consulter le détail\nd'une ressource" as UC3
+  usecase "Consulter les alertes" as UC4
+  usecase "Acquitter une alerte" as UC5
+  usecase "Gérer les équipements\net ressources" as UC6
+  usecase "Lancer un cycle\nde supervision" as UC7
+  usecase "Synchroniser depuis Zabbix" as UC8
+  usecase "Collecter les mesures" as UC9
+  usecase "Calculer les prévisions" as UC10
+  usecase "Notifier une alerte" as UC11
+}
+
+Lecteur --> UC2
+Lecteur --> UC3
+Lecteur --> UC4
+Admin --> UC5
+Admin --> UC6
+Admin --> UC7
+Admin --> UC8
+Cron --> UC7
+
+UC2 ..> UC1 : <<include>>
+UC5 ..> UC1 : <<include>>
+UC7 ..> UC9 : <<include>>
+UC7 ..> UC10 : <<include>>
+UC11 ..> UC10 : <<extend>>\n[niveau aggravé]
+
+UC8 --> Zabbix
+UC9 --> Zabbix
+UC11 --> Notif
+@enduml

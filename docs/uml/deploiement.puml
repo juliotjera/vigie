@@ -1,0 +1,46 @@
+@startuml deploiement
+title Vigie — Diagramme de déploiement (maquette VirtualBox)
+
+node "PC hôte (Windows)\n192.168.10.254" as Hote {
+  artifact "Vigie\n(Laravel 13, PHP 8.4)" as Vigie
+  database "MySQL / SQLite" as BddVigie
+  component "Navigateur" as Nav
+}
+
+node "pfsense\nem1 192.168.10.1 | em2 192.168.20.1" as Pf <<pfSense CE 2.7>> {
+  component "Filtrage (pf)" as Filtre
+  component "NET-SNMP (v3)" as Snmp
+}
+
+node "srv-supervision\n192.168.10.20" as Sup <<Ubuntu 24.04>> {
+  component "Zabbix server 7.0" as ZS
+  component "Frontend + API\n(Apache, PHP)" as ZF
+  database "MariaDB (zabbix)" as BddZ
+}
+
+node "srv-web\n192.168.20.10" as Web <<Ubuntu 24.04>> {
+  component "Zabbix agent 2" as A1
+}
+node "srv-bdd\n192.168.20.11" as Bdd <<Ubuntu 24.04>> {
+  component "Zabbix agent 2" as A2
+}
+node "srv-fichiers\n192.168.20.12" as Fic <<Ubuntu 24.04>> {
+  component "Zabbix agent 2" as A3
+}
+
+cloud "Internet" as Net
+cloud "API Telegram" as Tg
+
+Nav --> Vigie : HTTP
+Vigie --> BddVigie
+Vigie --> ZF : HTTP JSON-RPC\n(jeton API)
+Vigie --> Tg : HTTPS
+ZF --> BddZ
+ZS --> BddZ
+ZS --> Snmp : UDP 161 SNMPv3
+ZS --> A1 : TCP 10050
+ZS --> A2 : TCP 10050
+ZS --> A3 : TCP 10050
+A1 --> ZS : TCP 10051
+Pf --> Net : WAN em0 (NAT)
+@enduml

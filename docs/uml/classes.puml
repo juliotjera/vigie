@@ -1,0 +1,138 @@
+@startuml classes
+title Vigie — Diagramme de classes (domaine et services)
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "Modèle (Eloquent)" {
+  class Equipement {
+    nom : string
+    type : TypeEquipement
+    adresse_ip : string
+    zabbix_hostid : ?string
+    actif : bool
+  }
+  class Ressource {
+    type : TypeRessource
+    libelle : string
+    zabbix_itemid : ?string
+    seuil : int
+    derniere_collecte_le : ?datetime
+    +cleSimulation() : string
+  }
+  class Mesure {
+    mesuree_le : datetime
+    valeur : float
+  }
+  class Prevision {
+    niveau : Niveau
+    tendance : ?string
+    valeur_actuelle : ?float
+    pente_par_jour : ?float
+    ordonnee : ?float
+    fiabilite : ?float
+    saturation_prevue_le : ?datetime
+    calculee_le : datetime
+    +valeurEstimeeA(date) : ?float
+    +delaiLisible() : ?string
+  }
+  class Alerte {
+    niveau : Niveau
+    message : string
+    acquittee_le : ?datetime
+  }
+  class User {
+    name : string
+    email : string
+    role : string
+    +estAdmin() : bool
+  }
+  enum Niveau {
+    Ok
+    Attention
+    Critique
+    Inconnu
+    +gravite() : int
+  }
+  enum TypeRessource {
+    Disque
+    Ram
+    Wan
+    +estCumulative() : bool
+    +seuilParDefaut() : int
+  }
+}
+
+Equipement "1" *-- "0..*" Ressource
+Ressource "1" *-- "0..*" Mesure
+Ressource "1" *-- "0..*" Prevision
+Ressource "1" *-- "0..*" Alerte
+Prevision "1" -- "0..*" Alerte : déclenche >
+User "0..1" -- "0..*" Alerte : acquitte >
+
+package "Prévision (calcul pur)" {
+  class RegressionLineaire {
+    {static} +calculer(points) : ResultatRegression
+  }
+  class ResultatRegression <<readonly>> {
+    pente : float
+    ordonnee : float
+    r2 : float
+    +abscissePour(y) : ?float
+  }
+  class PredicteurSaturation {
+    -mesuresMinimum : int
+    -fenetreRecenteHeures : int
+    -joursCritique : int
+    -joursAttention : int
+    +prevoir(mesures, seuil, maintenant, cumulative) : ResultatPrevision
+  }
+  class ResultatPrevision <<readonly>>
+}
+PredicteurSaturation ..> RegressionLineaire
+RegressionLineaire ..> ResultatRegression
+PredicteurSaturation ..> ResultatPrevision
+
+package "Sources (Stratégie)" {
+  interface SourceMetriques {
+    +nom() : string
+    +mesures(ressource, depuis, jusqua) : array
+  }
+  class SourceZabbix
+  class SourceSimulation
+  class ClientZabbix {
+    +appeler(methode, params) : array
+    +hotes() : array
+    +items(cles) : array
+    +historique(itemId, depuis, jusqua) : array
+  }
+  class SynchroniseurZabbix {
+    +synchroniser() : array
+  }
+}
+SourceMetriques <|.. SourceZabbix
+SourceMetriques <|.. SourceSimulation
+SourceZabbix --> ClientZabbix
+SynchroniseurZabbix --> ClientZabbix
+
+package "Supervision (services)" {
+  class CycleSupervision {
+    +executer() : array
+    +traiter(ressource, maintenant) : array
+  }
+  class CollecteurMesures {
+    +collecter(ressource, maintenant) : int
+  }
+  class ServicePrevision {
+    +calculer(ressource, maintenant) : Prevision
+  }
+  class GestionnaireAlertes {
+    +verifier(ressource, nouvelle, precedente) : ?Alerte
+  }
+}
+CycleSupervision --> CollecteurMesures
+CycleSupervision --> ServicePrevision
+CollecteurMesures --> SourceMetriques
+ServicePrevision --> PredicteurSaturation
+ServicePrevision --> GestionnaireAlertes
+GestionnaireAlertes ..> "SaturationPrevue\n(Notification)" : envoie
+@enduml

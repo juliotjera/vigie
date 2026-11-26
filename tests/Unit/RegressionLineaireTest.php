@@ -30,6 +30,16 @@ class RegressionLineaireTest extends TestCase
         $this->assertLessThan(1.0, $r->r2);
     }
 
+    /** Exemple détaillé dans docs/04-prevision.md. */
+    public function test_exemple_de_la_documentation(): void
+    {
+        $r = RegressionLineaire::calculer([[-3, 74], [-2, 76], [-1, 77], [0, 80]]);
+
+        $this->assertEqualsWithDelta(1.9, $r->pente, 1e-9);
+        $this->assertEqualsWithDelta(79.6, $r->ordonnee, 1e-9);
+        $this->assertEqualsWithDelta(5.47, $r->abscissePour(90), 0.01);
+    }
+
     public function test_abscisse_pour_une_valeur_cible(): void
     {
         $r = RegressionLineaire::calculer([[0, 50], [1, 60]]);

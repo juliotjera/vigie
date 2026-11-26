@@ -1,0 +1,42 @@
+@startuml sequence-cycle
+title Vigie — Séquence d'un cycle de supervision
+autonumber
+
+participant "Planificateur" as P
+participant "CycleSupervision" as C
+participant "CollecteurMesures" as Col
+participant "SourceZabbix" as S
+participant "ClientZabbix" as CZ
+participant "API Zabbix" as Z
+participant "ServicePrevision" as SP
+participant "PredicteurSaturation" as Pr
+participant "GestionnaireAlertes" as GA
+database "Base Vigie" as DB
+
+P -> C : vigie:cycle (toutes les 10 min)
+loop pour chaque ressource surveillée
+  C -> Col : collecter(ressource, maintenant)
+  Col -> S : mesures(ressource, dernière collecte, maintenant)
+  S -> CZ : historique(itemid, depuis, jusqu'à)
+  CZ -> Z : POST /api_jsonrpc.php\nhistory.get (Bearer jeton)
+  Z --> CZ : [{clock, value}, ...]
+  CZ --> S : résultat
+  S --> Col : [[date, valeur %], ...]
+  Col -> DB : insertOrIgnore(mesures)
+  Col -> DB : derniere_collecte_le = date dernière mesure
+
+  C -> SP : calculer(ressource, maintenant)
+  SP -> DB : mesures des 7 derniers jours
+  SP -> DB : prévision précédente
+  SP -> Pr : prevoir(mesures, seuil, maintenant, cumulative)
+  Pr -> Pr : régression de fond (7 j)\n+ régression récente (6 h)
+  Pr --> SP : ResultatPrevision
+  SP -> DB : INSERT prevision
+  SP -> GA : verifier(ressource, nouvelle, précédente)
+  alt gravité en hausse et aucune alerte active de même gravité
+    GA -> DB : INSERT alerte
+    GA -> GA : e-mail aux administrateurs\n+ message Telegram
+  end
+end
+C -> C : résumé du cycle mis en cache
+@enduml
