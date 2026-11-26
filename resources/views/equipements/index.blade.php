@@ -13,7 +13,7 @@
         @endcan
     </div>
 
-    <section class="panneau">
+    <section>
         @if ($equipements->isEmpty())
             <p class="panneau-vide">
                 Aucun équipement. Importez-les depuis Zabbix avec <code>php artisan vigie:synchroniser</code>

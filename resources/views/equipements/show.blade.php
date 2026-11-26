@@ -30,7 +30,7 @@
     </div>
 
     @if ($equipement->ressources->isEmpty())
-        <section class="panneau panneau-vide">
+        <section class="panneau-vide">
             Aucune ressource surveillée sur cet équipement.
             @can('administrer') Ajoutez-en une avec le formulaire ci-dessous.@endcan
         </section>
@@ -38,7 +38,7 @@
         <div class="ressources-equipement">
             @foreach ($equipement->ressources as $ressource)
                 @php($p = $ressource->dernierePrevision)
-                <section class="panneau ressource-carte" aria-labelledby="ressource-{{ $ressource->id }}">
+                <section class="ressource-carte" aria-labelledby="ressource-{{ $ressource->id }}">
                     <div class="panneau-tete">
                         <h2 id="ressource-{{ $ressource->id }}"><a href="{{ route('ressources.show', $ressource) }}">{{ $ressource->libelle }}</a></h2>
                         <x-badge-niveau :niveau="$p?->niveau" />
@@ -55,9 +55,9 @@
     @endif
 
     @can('administrer')
-        <section class="panneau" style="margin-top:56px;max-width:780px" aria-labelledby="titre-ajout">
+        <section style="margin-top:56px;max-width:780px" aria-labelledby="titre-ajout">
             <div class="panneau-tete"><h2 id="titre-ajout">Surveiller une nouvelle ressource</h2></div>
-            <form method="POST" action="{{ route('ressources.store', $equipement) }}" class="panneau-corps formulaire deux-colonnes">
+            <form method="POST" action="{{ route('ressources.store', $equipement) }}" class="formulaire deux-colonnes">
                 @csrf
                 <x-champ nom="type" libelle="Type de ressource" type="select">
                     @foreach ($typesRessource as $type)

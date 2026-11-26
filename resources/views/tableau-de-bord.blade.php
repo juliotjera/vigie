@@ -26,7 +26,7 @@
     </div>
 
     @if ($ressources->isEmpty())
-        <section class="panneau panneau-vide">
+        <section class="panneau-vide">
             <h2>Aucune ressource surveillée</h2>
             <p class="secondaire" style="margin-top:6px">
                 Importez les hôtes de Zabbix avec <code>php artisan vigie:synchroniser</code>,
@@ -37,7 +37,7 @@
         <x-echeancier :ressources="$ressources" />
 
         <div class="colonnes">
-            <section class="panneau" aria-labelledby="titre-ressources">
+            <section aria-labelledby="titre-ressources">
                 <div class="panneau-tete">
                     <h2 id="titre-ressources">Ressources, de la plus urgente à la moins urgente</h2>
                     <span class="discret petit">Mise à jour automatique toutes les 5 min</span>
@@ -72,7 +72,7 @@
                 </div>
             </section>
 
-            <section class="panneau" aria-labelledby="titre-alertes">
+            <section aria-labelledby="titre-alertes">
                 <div class="panneau-tete">
                     <h2 id="titre-alertes">Alertes à traiter</h2>
                     <a class="petit" href="{{ route('alertes.index') }}">Toutes les alertes</a>

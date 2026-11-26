@@ -11,11 +11,6 @@ final readonly class ResultatRegression
         public int $nbPoints,
     ) {}
 
-    public function valeurEn(float $x): float
-    {
-        return $this->pente * $x + $this->ordonnee;
-    }
-
     /** Abscisse où la droite atteint $y, ou null si elle n'y arrive jamais en montant. */
     public function abscissePour(float $y): ?float
     {

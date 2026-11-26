@@ -14,7 +14,7 @@
         </div>
     </div>
 
-    <form method="POST" action="{{ route('ressources.update', $ressource) }}" class="panneau panneau-corps formulaire deux-colonnes" style="max-width:780px">
+    <form method="POST" action="{{ route('ressources.update', $ressource) }}" class="formulaire deux-colonnes" style="max-width:780px">
         @csrf @method('PUT')
         <x-champ nom="type" libelle="Type de ressource" type="select">
             @foreach ($typesRessource as $type)

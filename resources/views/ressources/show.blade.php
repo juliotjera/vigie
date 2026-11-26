@@ -61,7 +61,7 @@
     @endif
 
     <div class="pile">
-        <section class="panneau" aria-labelledby="titre-graphique">
+        <section aria-labelledby="titre-graphique">
             <div class="panneau-tete">
                 <h2 id="titre-graphique">Évolution sur 7 jours et tendance prévue</h2>
                 @if ($p)<span class="discret petit">Calculée {{ $p->calculee_le->diffForHumans() }}</span>@endif
@@ -86,7 +86,7 @@
         </section>
 
         @if ($p && $p->pente_par_jour !== null)
-            <details class="panneau calcul">
+            <details class="calcul">
                 <summary>Détail du calcul</summary>
                 <ol>
                     @if ($p->nettoyage_detecte_le)
@@ -142,7 +142,7 @@
         @endcan
 
         <div class="colonnes-egales">
-            <section class="panneau" aria-labelledby="titre-historique">
+            <section aria-labelledby="titre-historique">
                 <div class="panneau-tete"><h2 id="titre-historique">Dernières prévisions</h2></div>
                 @if ($previsions->isEmpty())
                     <p class="panneau-vide">Aucune prévision calculée pour l'instant.</p>
@@ -165,7 +165,7 @@
                 @endif
             </section>
 
-            <section class="panneau" aria-labelledby="titre-alertes-ressource">
+            <section aria-labelledby="titre-alertes-ressource">
                 <div class="panneau-tete"><h2 id="titre-alertes-ressource">Alertes de cette ressource</h2></div>
                 @if ($alertes->isEmpty())
                     <p class="panneau-vide">Aucune alerte pour cette ressource.</p>

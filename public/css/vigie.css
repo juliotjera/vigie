@@ -125,8 +125,6 @@ a:hover { text-decoration-thickness: 2px; }
 .colonnes-egales { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: start; }
 .pile > * + * { margin-top: 44px; }
 
-/* Pas de cadre autour des blocs : la structure vient des titres, des espacements et des lignes des tableaux */
-.panneau { background: none; }
 .panneau-tete {
     display: flex; justify-content: space-between; align-items: baseline; gap: 6px 16px; flex-wrap: wrap;
     margin-bottom: 8px;
@@ -350,7 +348,6 @@ form.en-ligne { display: inline; margin: 0; }
 .page-connexion { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
 .connexion { width: 100%; max-width: 380px; }
 .connexion .marque { margin-bottom: 20px; font-size: 1.25rem; }
-.connexion .panneau-corps { padding: 0; }
 .connexion h1 { font-size: 1.25rem; }
 .connexion .intro { color: var(--encre-2); margin: 4px 0 22px; font-size: .9375rem; }
 .connexion .bouton { width: 100%; min-height: 40px; }
@@ -403,7 +400,6 @@ form.en-ligne { display: inline; margin: 0; }
     margin: -16px 0 36px; padding: 12px 16px; border-radius: var(--rayon);
     background: var(--indigo-clair); color: var(--encre); max-width: 960px;
 }
-.marque-maintenance { display: block; font-size: .8125rem; color: var(--indigo); font-weight: 550; margin-top: 2px; }
 .formulaire-ligne { grid-template-columns: 220px minmax(0, 360px) auto; align-items: end; }
 
 /* Que faire ? */

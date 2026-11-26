@@ -16,7 +16,7 @@
         </div>
     </div>
 
-    <form method="POST" class="panneau panneau-corps formulaire deux-colonnes" style="max-width:780px"
+    <form method="POST" class="formulaire deux-colonnes" style="max-width:780px"
           action="{{ $equipement->exists ? route('equipements.update', $equipement) : route('equipements.store') }}">
         @csrf
         @if ($equipement->exists) @method('PUT') @endif
