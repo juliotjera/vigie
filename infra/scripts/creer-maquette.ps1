@@ -11,7 +11,7 @@
     Relancer le script ne recrée pas une VM qui existe déjà.
 
 .EXAMPLE
-    .\creer-maquette.ps1 -IsoPfsense D:\ISO\pfSense-CE-2.7.2-RELEASE-amd64.iso -IsoUbuntu D:\ISO\ubuntu-24.04.3-live-server-amd64.iso
+    .\creer-maquette.ps1 -IsoPfsense D:\ISO\pfSense-CE-2.7.2-RELEASE-amd64.iso -IsoUbuntu D:\ISO\ubuntu-24.04.5-live-server-amd64.iso
 #>
 param(
     [Parameter(Mandatory)] [string] $IsoPfsense,
