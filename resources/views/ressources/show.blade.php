@@ -1,29 +1,30 @@
 @extends('layouts.app')
 
-@section('titre', $ressource->equipement->nom.' · '.$ressource->libelle)
+@section('titre', $ressource->libelle.' sur '.$ressource->equipement->nom)
 
 @section('contenu')
-    @php($p = $ressource->dernierePrevision)
-    <div class="entete">
+    @php
+        $p = $ressource->dernierePrevision;
+        $nombre = fn (?float $v, int $d = 1) => number_format((float) $v, $d, ',', ' ');
+    @endphp
+
+    <div class="tete-page">
         <div>
-            <div class="fil">
+            <nav class="fil" aria-label="Fil d'Ariane">
                 <a href="{{ route('equipements.index') }}">Équipements</a> /
-                <a href="{{ route('equipements.show', $ressource->equipement) }}">{{ $ressource->equipement->nom }}</a> /
-                {{ $ressource->libelle }}
-            </div>
-            <h1 style="display:flex;align-items:center;gap:12px">
-                {{ $ressource->equipement->nom }} — {{ $ressource->libelle }}
-                <x-badge-niveau :niveau="$p?->niveau" />
-            </h1>
-            <p>{{ $ressource->type->libelle() }} · <span class="mono">{{ $ressource->equipement->adresse_ip }}</span>
-                @if ($ressource->zabbix_itemid) · <span class="etiquette">Zabbix itemid {{ $ressource->zabbix_itemid }}</span> @endif
+                <a href="{{ route('equipements.show', $ressource->equipement) }}">{{ $ressource->equipement->nom }}</a>
+            </nav>
+            <h1>{{ $ressource->libelle }} sur {{ $ressource->equipement->nom }}</h1>
+            <p class="resume">
+                {{ $ressource->type->libelle() }}, <span class="adresse">{{ $ressource->equipement->adresse_ip }}</span>
+                @if ($ressource->zabbix_itemid), item Zabbix {{ $ressource->zabbix_itemid }}@endif
             </p>
         </div>
         @can('administrer')
             <div class="actions">
-                <a class="bouton" href="{{ route('ressources.edit', $ressource) }}">Modifier</a>
+                <a class="bouton" href="{{ route('ressources.edit', $ressource) }}">Modifier le seuil</a>
                 <form method="POST" action="{{ route('ressources.destroy', $ressource) }}" class="en-ligne"
-                      onsubmit="return confirm('Supprimer cette ressource et son historique ?')">
+                      onsubmit="return confirm('Supprimer cette ressource et tout son historique de mesures ?')">
                     @csrf @method('DELETE')
                     <button class="bouton danger" type="submit">Supprimer</button>
                 </form>
@@ -31,97 +32,102 @@
         @endcan
     </div>
 
+    <x-verdict :ressource="$ressource" :prevision="$p" />
+
     <div class="pile">
-        <section class="carte">
-            <div class="stats" style="border-bottom:1px solid var(--bord)">
-                <div class="stat"><div class="titre">Utilisation actuelle</div><div class="valeur">{{ $p?->valeur_actuelle !== null ? number_format($p->valeur_actuelle, 1, ',', ' ').' %' : '—' }}</div></div>
-                <div class="stat"><div class="titre">Seuil d'alerte</div><div class="valeur">{{ $ressource->seuil }} %</div></div>
-                <div class="stat"><div class="titre">Tendance</div><div class="valeur"><x-tendance :prevision="$p" /></div>
-                    @if ($p?->tendance)<div class="discret petit">{{ $p->tendance === 'recente' ? 'récente (6 h) — accélération' : 'de fond (7 jours)' }}</div>@endif
-                </div>
-                <div class="stat"><div class="titre">Saturation prévue</div><div class="valeur" style="font-size:1.05rem"><x-saturation :prevision="$p" /></div></div>
-                <div class="stat"><div class="titre">Fiabilité (R²)</div><div class="valeur">{{ $p?->fiabilite !== null ? number_format($p->fiabilite, 2, ',', ' ') : '—' }}</div>
-                    <div class="discret petit">{{ $p?->nb_mesures ?? 0 }} mesures analysées</div>
-                </div>
+        <section class="panneau" aria-labelledby="titre-graphique">
+            <div class="panneau-tete">
+                <h2 id="titre-graphique">Évolution sur 7 jours et tendance prévue</h2>
+                @if ($p)<span class="discret petit">Calculée {{ $p->calculee_le->diffForHumans() }}</span>@endif
             </div>
             <div style="padding:14px 8px 4px">
                 <x-graphique :ressource="$ressource" :mesures="$mesures" :prevision="$p" :hauteur="300" />
             </div>
-            <div class="legende">
-                <span class="l-mesures">Mesures (7 derniers jours)</span>
+            <div class="legende" aria-hidden="true">
+                <span class="l-mesures">Mesures</span>
                 <span class="l-tendance">Tendance prolongée</span>
                 <span class="l-seuil">Seuil d'alerte</span>
             </div>
+            <dl class="chiffres">
+                <div><dt>Utilisation actuelle</dt><dd>{{ $p?->valeur_actuelle !== null ? $nombre($p->valeur_actuelle).' %' : 'Inconnue' }}</dd></div>
+                <div><dt>Seuil d'alerte</dt><dd>{{ $ressource->seuil }} %</dd></div>
+                <div><dt>Progression</dt><dd><x-tendance :prevision="$p" />
+                        @if ($p?->tendance)<small>{{ $p->tendance === 'recente' ? 'Accélération sur '.config('vigie.prevision.fenetre_recente_heures').' h' : 'Moyenne sur 7 jours' }}</small>@endif
+                    </dd></div>
+                <div><dt>Fiabilité de la tendance</dt><dd>{{ $p?->fiabilite !== null ? $nombre($p->fiabilite, 2) : 'Inconnue' }}
+                        <small>R² sur {{ $p?->nb_mesures ?? 0 }} mesures, 1 = parfaite</small></dd></div>
+            </dl>
         </section>
 
         @if ($p && $p->pente_par_jour !== null)
-            <div class="explication">
-                <h3>Comment cette prévision est-elle calculée ?</h3>
+            <details class="panneau calcul">
+                <summary>Détail du calcul</summary>
                 <ol>
-                    <li>Vigie trace la droite qui passe au plus près
+                    <li>Vigie trace la droite la plus proche
                         {{ $p->tendance === 'recente'
-                            ? 'des mesures des '.config('vigie.prevision.fenetre_recente_heures').' dernières heures (elles montent au moins deux fois plus vite que sur 7 jours : accélération)'
+                            ? 'des mesures des '.config('vigie.prevision.fenetre_recente_heures').' dernières heures, car elles montent au moins deux fois plus vite que sur 7 jours'
                             : 'des '.$p->nb_mesures.' mesures des '.config('vigie.prevision.fenetre_fond_jours').' derniers jours' }}
-                        (régression linéaire par moindres carrés) :
-                        <code>utilisation = {{ number_format($p->ordonnee, 2, ',', ' ') }} {{ $p->pente_par_jour >= 0 ? '+' : '−' }} {{ number_format(abs($p->pente_par_jour), 3, ',', ' ') }} × jours</code>
-                        (jours comptés à partir de maintenant).</li>
+                        (régression linéaire, méthode des moindres carrés) :
+                        <code>utilisation = {{ $nombre($p->ordonnee, 2) }} {{ $p->pente_par_jour >= 0 ? '+' : '−' }} {{ $nombre(abs($p->pente_par_jour), 3) }} × jours</code>,
+                        les jours étant comptés à partir de maintenant.</li>
                     <li>Il cherche quand cette droite atteint le seuil :
                         @if ($p->pente_par_jour > 0)
-                            <code>({{ $ressource->seuil }} − {{ number_format($p->ordonnee, 2, ',', ' ') }}) ÷ {{ number_format($p->pente_par_jour, 3, ',', ' ') }}
-                                = {{ number_format(max(0, ($ressource->seuil - $p->ordonnee) / $p->pente_par_jour), 1, ',', ' ') }} jours</code>.
+                            <code>({{ $ressource->seuil }} − {{ $nombre($p->ordonnee, 2) }}) ÷ {{ $nombre($p->pente_par_jour, 3) }}
+                                = {{ $nombre(max(0, ($ressource->seuil - $p->ordonnee) / $p->pente_par_jour)) }} jours</code>.
                         @else
-                            la pente est nulle ou négative, la ressource ne se sature pas.
+                            la pente est nulle ou négative, la droite ne l'atteint jamais.
                         @endif
                     </li>
-                    <li>Le niveau dépend du délai : critique sous {{ config('vigie.prevision.jours_critique') }} jours,
-                        attention sous {{ config('vigie.prevision.jours_attention') }} jours.
-                        Le R² ({{ number_format($p->fiabilite, 2, ',', ' ') }}) indique à quel point les mesures suivent la droite (1 = parfaitement).</li>
+                    <li>Le délai donne l'état : critique sous {{ config('vigie.prevision.jours_critique') }} jours,
+                        à surveiller sous {{ config('vigie.prevision.jours_attention') }} jours, normal au-delà.</li>
                 </ol>
-            </div>
+            </details>
         @endif
 
-        <div class="grille-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
-            <section class="carte">
-                <div class="carte-tete"><h2>Dernières prévisions</h2></div>
-                <div class="tableau-defilant">
-                    <table class="tableau">
-                        <thead><tr><th>Calculée</th><th class="nombre">Actuel</th><th>Saturation</th><th>Niveau</th></tr></thead>
-                        <tbody>
-                        @forelse ($previsions as $prevision)
-                            <tr>
-                                <td class="petit" style="white-space:nowrap">{{ $prevision->calculee_le->translatedFormat('d/m H\hi') }}</td>
-                                <td class="nombre">{{ $prevision->valeur_actuelle !== null ? number_format($prevision->valeur_actuelle, 1, ',', ' ').' %' : '—' }}</td>
-                                <td class="petit">{{ $prevision->delaiLisible() ?? '—' }}</td>
-                                <td><x-badge-niveau :niveau="$prevision->niveau" /></td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="4" class="vide">Pas encore de prévision.</td></tr>
-                        @endforelse
-                        </tbody>
-                    </table>
-                </div>
+        <div class="colonnes-egales">
+            <section class="panneau" aria-labelledby="titre-historique">
+                <div class="panneau-tete"><h2 id="titre-historique">Dernières prévisions</h2></div>
+                @if ($previsions->isEmpty())
+                    <p class="panneau-vide">Aucune prévision calculée pour l'instant.</p>
+                @else
+                    <div class="tableau-defilant">
+                        <table class="tableau">
+                            <thead><tr><th scope="col">Calculée le</th><th scope="col" class="nombre">Utilisation</th><th scope="col">Saturation</th><th scope="col">État</th></tr></thead>
+                            <tbody>
+                            @foreach ($previsions as $prevision)
+                                <tr>
+                                    <td class="sans-retour">{{ $prevision->calculee_le->translatedFormat('j M, H \h i') }}</td>
+                                    <td class="nombre">{{ $prevision->valeur_actuelle !== null ? $nombre($prevision->valeur_actuelle).' %' : '' }}</td>
+                                    <td>{{ $prevision->delaiLisible() ?? 'Aucune' }}</td>
+                                    <td><x-badge-niveau :niveau="$prevision->niveau" /></td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
             </section>
 
-            <section class="carte">
-                <div class="carte-tete"><h2>Alertes de cette ressource</h2></div>
+            <section class="panneau" aria-labelledby="titre-alertes-ressource">
+                <div class="panneau-tete"><h2 id="titre-alertes-ressource">Alertes de cette ressource</h2></div>
                 @if ($alertes->isEmpty())
-                    <div class="vide">Aucune alerte.</div>
+                    <p class="panneau-vide">Aucune alerte pour cette ressource.</p>
                 @else
                     <ul class="liste-alertes">
                         @foreach ($alertes as $alerte)
                             <li>
-                                <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
-                                    <x-badge-niveau :niveau="$alerte->niveau" />
-                                    <span class="discret petit">{{ $alerte->created_at->translatedFormat('d/m H\hi') }}</span>
+                                <div class="alerte-tete">
+                                    <x-badge-niveau :niveau="$alerte->niveau" class="petit" />
+                                    <time class="discret petit" datetime="{{ $alerte->created_at->toIso8601String() }}">{{ $alerte->created_at->translatedFormat('j M, H \h i') }}</time>
                                 </div>
-                                <div class="message">{{ $alerte->message }}</div>
-                                <div class="discret petit">
+                                <p class="alerte-message">{{ $alerte->message }}</p>
+                                <p class="discret petit" style="margin-top:4px">
                                     @if ($alerte->acquittee_le)
-                                        Acquittée par {{ $alerte->acquereur?->name ?? '—' }} {{ $alerte->acquittee_le->diffForHumans() }}
+                                        Prise en charge par {{ $alerte->acquereur?->name ?? 'un compte supprimé' }}, {{ $alerte->acquittee_le->diffForHumans() }}.
                                     @else
-                                        En attente de prise en charge
+                                        Pas encore prise en charge.
                                     @endif
-                                </div>
+                                </p>
                             </li>
                         @endforeach
                     </ul>

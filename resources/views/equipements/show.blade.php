@@ -3,22 +3,25 @@
 @section('titre', $equipement->nom)
 
 @section('contenu')
-    <div class="entete">
+    <div class="tete-page">
         <div>
-            <div class="fil"><a href="{{ route('equipements.index') }}">Équipements</a> / {{ $equipement->nom }}</div>
+            <nav class="fil" aria-label="Fil d'Ariane"><a href="{{ route('equipements.index') }}">Équipements</a></nav>
             <h1>{{ $equipement->nom }}</h1>
-            <p>
-                <span class="mono">{{ $equipement->adresse_ip }}</span> · {{ $equipement->type->libelle() }}
-                @if ($equipement->description) · {{ $equipement->description }} @endif
-                @if ($equipement->zabbix_hostid) · <span class="etiquette">Zabbix hostid {{ $equipement->zabbix_hostid }}</span> @endif
-                @unless ($equipement->actif) · <span class="etiquette">Désactivé</span> @endunless
+            <p class="resume">
+                {{ $equipement->type->libelle() }}, <span class="adresse">{{ $equipement->adresse_ip }}</span>
+                @if ($equipement->description)<br>{{ $equipement->description }}@endif
             </p>
+            @unless ($equipement->actif)
+                <p class="message-flash" style="background:var(--attention-fond);border-color:var(--attention-marque);color:var(--attention);margin:12px 0 0">
+                    Cet équipement n'est plus surveillé : ses mesures ne sont plus collectées.
+                </p>
+            @endunless
         </div>
         @can('administrer')
             <div class="actions">
                 <a class="bouton" href="{{ route('equipements.edit', $equipement) }}">Modifier</a>
                 <form method="POST" action="{{ route('equipements.destroy', $equipement) }}" class="en-ligne"
-                      onsubmit="return confirm('Supprimer {{ $equipement->nom }} et tout son historique ?')">
+                      onsubmit="return confirm('Supprimer {{ $equipement->nom }} et tout son historique de mesures ?')">
                     @csrf @method('DELETE')
                     <button class="bouton danger" type="submit">Supprimer</button>
                 </form>
@@ -26,43 +29,45 @@
         @endcan
     </div>
 
-    <div class="grille-cartes" style="grid-template-columns:repeat(auto-fill,minmax(480px,1fr))">
-        @forelse ($equipement->ressources as $ressource)
-            @php($p = $ressource->dernierePrevision)
-            <section class="carte">
-                <div class="carte-tete">
-                    <div>
-                        <h2><a href="{{ route('ressources.show', $ressource) }}" style="color:inherit">{{ $ressource->libelle }}</a></h2>
-                        <div class="discret petit">{{ $ressource->type->libelle() }} · seuil {{ $ressource->seuil }} %</div>
+    @if ($equipement->ressources->isEmpty())
+        <section class="panneau panneau-vide">
+            Aucune ressource surveillée sur cet équipement.
+            @can('administrer') Ajoutez-en une avec le formulaire ci-dessous.@endcan
+        </section>
+    @else
+        <div class="ressources-equipement">
+            @foreach ($equipement->ressources as $ressource)
+                @php($p = $ressource->dernierePrevision)
+                <section class="panneau ressource-carte" aria-labelledby="ressource-{{ $ressource->id }}">
+                    <div class="panneau-tete">
+                        <h2 id="ressource-{{ $ressource->id }}"><a href="{{ route('ressources.show', $ressource) }}">{{ $ressource->libelle }}</a></h2>
+                        <x-badge-niveau :niveau="$p?->niveau" />
                     </div>
-                    <x-badge-niveau :niveau="$p?->niveau" />
-                </div>
-                <x-graphique :ressource="$ressource" :mesures="$ressource->mesures" :prevision="$p" :hauteur="200" compact />
-                <div class="stats" style="border-top:1px solid var(--bord)">
-                    <div class="stat"><div class="titre">Actuel</div><div class="valeur">{{ $p?->valeur_actuelle !== null ? number_format($p->valeur_actuelle, 1, ',', ' ').' %' : '—' }}</div></div>
-                    <div class="stat"><div class="titre">Tendance</div><div class="valeur"><x-tendance :prevision="$p" /></div></div>
-                    <div class="stat"><div class="titre">Saturation</div><div class="valeur" style="font-size:1rem"><x-saturation :prevision="$p" /></div></div>
-                </div>
-            </section>
-        @empty
-            <div class="carte vide">Aucune ressource déclarée pour cet équipement.</div>
-        @endforelse
-    </div>
+                    <x-graphique :ressource="$ressource" :mesures="$ressource->mesures" :prevision="$p" :hauteur="190" compact />
+                    <dl class="chiffres">
+                        <div><dt>Utilisation</dt><dd>{{ $p?->valeur_actuelle !== null ? number_format($p->valeur_actuelle, 1, ',', ' ').' %' : 'Inconnue' }}<small>seuil {{ $ressource->seuil }} %</small></dd></div>
+                        <div><dt>Progression</dt><dd><x-tendance :prevision="$p" /></dd></div>
+                        <div><dt>Saturation prévue</dt><dd style="font-size:1rem"><x-saturation :prevision="$p" /></dd></div>
+                    </dl>
+                </section>
+            @endforeach
+        </div>
+    @endif
 
     @can('administrer')
-        <section class="carte" style="margin-top:22px;max-width:760px">
-            <div class="carte-tete"><h2>Ajouter une ressource à surveiller</h2></div>
-            <form method="POST" action="{{ route('ressources.store', $equipement) }}" class="carte-corps formulaire colonnes">
+        <section class="panneau" style="margin-top:24px;max-width:780px" aria-labelledby="titre-ajout">
+            <div class="panneau-tete"><h2 id="titre-ajout">Surveiller une nouvelle ressource</h2></div>
+            <form method="POST" action="{{ route('ressources.store', $equipement) }}" class="panneau-corps formulaire deux-colonnes">
                 @csrf
-                <x-champ nom="type" libelle="Type" type="select">
+                <x-champ nom="type" libelle="Type de ressource" type="select">
                     @foreach ($typesRessource as $type)
                         <option value="{{ $type->value }}" @selected(old('type') === $type->value)>{{ $type->libelle() }}</option>
                     @endforeach
                 </x-champ>
-                <x-champ nom="libelle" libelle="Libellé" placeholder="Disque /var" required />
-                <x-champ nom="seuil" libelle="Seuil d'alerte (%)" type="number" min="50" max="100" valeur="90" required />
-                <x-champ nom="zabbix_itemid" libelle="Item Zabbix (itemid)" aide="Laisser vide en mode simulation." />
-                <div class="pleine"><button class="bouton principal" type="submit">Ajouter</button></div>
+                <x-champ nom="libelle" libelle="Nom affiché" placeholder="Disque /var" required aide="Par exemple le point de montage ou le nom de l'interface." />
+                <x-champ nom="seuil" libelle="Seuil d'alerte, en %" type="number" min="50" max="100" valeur="90" required />
+                <x-champ nom="zabbix_itemid" libelle="Identifiant de l'item Zabbix" inputmode="numeric" aide="Facultatif en mode simulation." />
+                <div class="pleine-largeur"><button class="bouton principal" type="submit">Surveiller cette ressource</button></div>
             </form>
         </section>
     @endcan

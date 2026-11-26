@@ -30,6 +30,6 @@ class AlerteController extends Controller
             $alerte->update(['acquittee_par' => $request->user()->id, 'acquittee_le' => now()]);
         }
 
-        return back()->with('succes', 'Alerte acquittée.');
+        return back()->with('succes', 'Alerte prise en charge.');
     }
 }

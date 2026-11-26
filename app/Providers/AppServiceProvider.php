@@ -9,6 +9,9 @@ use App\Services\Sources\SourceMetriques;
 use App\Services\Sources\SourceSimulation;
 use App\Services\Sources\SourceZabbix;
 use App\Services\Zabbix\ClientZabbix;
+use App\Services\Supervision\CycleSupervision;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -31,10 +34,18 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('administrer', fn (User $user) => $user->estAdmin());
 
-        // Données affichées dans la barre de navigation de toutes les pages
-        View::composer('layouts.app', fn ($view) => $view->with([
-            'nbAlertesActives' => Alerte::nonAcquittees()->count(),
-            'nomSource' => $this->app->make(SourceMetriques::class)->nom(),
-        ]));
+        // Données affichées dans l'en-tête de toutes les pages
+        View::composer('layouts.app', function ($view) {
+            $cycle = Cache::get(CycleSupervision::CLE_DERNIER_CYCLE);
+            $dernierCycle = $cycle ? Carbon::parse($cycle['le']) : null;
+
+            $view->with([
+                'nbAlertesActives' => Alerte::nonAcquittees()->count(),
+                'nomSource' => $this->app->make(SourceMetriques::class)->nom(),
+                'dernierCycle' => $dernierCycle,
+                // Un cycle tourne toutes les 10 min : au-delà de 30 min, les prévisions ne sont plus fiables
+                'donneesEnRetard' => $dernierCycle === null || $dernierCycle->lt(now()->subMinutes(30)),
+            ]);
+        });
     }
 }

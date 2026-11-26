@@ -49,7 +49,7 @@ class GestionnaireAlertes
 
     private function message(Ressource $ressource, Prevision $prevision): string
     {
-        $cible = $ressource->equipement->nom.' — '.$ressource->libelle;
+        $cible = $ressource->libelle.' sur '.$ressource->equipement->nom;
 
         if ($prevision->niveau === Niveau::Critique && $prevision->valeur_actuelle >= $ressource->seuil) {
             return sprintf('%s : seuil de %d %% atteint (%s %%).', $cible, $ressource->seuil, $this->nombre($prevision->valeur_actuelle));
@@ -58,7 +58,7 @@ class GestionnaireAlertes
         return sprintf(
             '%s : saturation prévue le %s (%s), utilisation actuelle %s %%.',
             $cible,
-            $prevision->saturation_prevue_le->translatedFormat('d/m/Y à H\hi'),
+            $prevision->saturation_prevue_le->translatedFormat('j F à H \h i'),
             $prevision->delaiLisible(),
             $this->nombre($prevision->valeur_actuelle),
         );

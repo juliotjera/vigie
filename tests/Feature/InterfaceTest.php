@@ -61,7 +61,7 @@ class InterfaceTest extends TestCase
         $this->get('/')->assertOk()->assertSee('srv-web')->assertSee('Critique');
         $this->get('/equipements')->assertOk()->assertSee('pfsense');
         $this->get(route('equipements.show', $ressource->equipement))->assertOk()->assertSee('<svg', false);
-        $this->get(route('ressources.show', $ressource))->assertOk()->assertSee('Comment cette prévision');
+        $this->get(route('ressources.show', $ressource))->assertOk()->assertSee('Détail du calcul');
         $this->get('/alertes')->assertOk();
         $this->get('/alertes?filtre=toutes')->assertOk();
     }
@@ -78,7 +78,7 @@ class InterfaceTest extends TestCase
         $this->post(route('ressources.store', $equipement), [])->assertForbidden();
         $this->put(route('ressources.update', $ressource), [])->assertForbidden();
         $this->post(route('cycle.lancer'))->assertForbidden();
-        $this->get('/')->assertDontSee('Lancer un cycle');
+        $this->get('/')->assertDontSee('Actualiser les prévisions');
     }
 
     public function test_un_admin_ajoute_un_equipement_et_une_ressource(): void
@@ -137,6 +137,6 @@ class InterfaceTest extends TestCase
         Ressource::factory()->create();
         app(CycleSupervision::class)->executer();
 
-        $this->actingAs($this->lecteur)->get('/')->assertSee('1 ressources analysées');
+        $this->actingAs($this->lecteur)->get('/')->assertSee('Simulation, mises à jour');
     }
 }

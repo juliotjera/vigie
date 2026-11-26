@@ -1,110 +1,112 @@
 @extends('layouts.app')
 
-@section('titre', 'Tableau de bord')
+@section('titre', 'Vue d\'ensemble')
 
 @section('contenu')
-    <div class="entete">
+    <div class="tete-page">
         <div>
-            <h1>Tableau de bord</h1>
-            <p>
-                @if ($dernierCycle)
-                    Dernier cycle {{ \Illuminate\Support\Carbon::parse($dernierCycle['le'])->diffForHumans() }}
-                    · {{ $dernierCycle['ressources'] }} ressources analysées
-                    @if ($dernierCycle['erreurs'] > 0)· <span style="color:var(--critique)">{{ $dernierCycle['erreurs'] }} en erreur</span>@endif
-                @else
-                    Aucun cycle de supervision n'a encore été exécuté.
-                @endif
-            </p>
+            <h1>Vue d'ensemble</h1>
+            @if ($ressources->isNotEmpty())
+                <ul class="decompte" aria-label="Ressources par état">
+                    <li class="etat critique"><span><strong>{{ $compteurs['critique'] }}</strong> critique{{ $compteurs['critique'] > 1 ? 's' : '' }}, saturation sous 7 jours</span></li>
+                    <li class="etat attention"><span><strong>{{ $compteurs['attention'] }}</strong> à surveiller, sous 30 jours</span></li>
+                    <li class="etat ok"><span><strong>{{ $compteurs['ok'] }}</strong> normale{{ $compteurs['ok'] > 1 ? 's' : '' }}</span></li>
+                    @if ($compteurs['inconnu'] > 0)
+                        <li class="etat inconnu"><span><strong>{{ $compteurs['inconnu'] }}</strong> sans prévision</span></li>
+                    @endif
+                </ul>
+            @endif
         </div>
         @can('administrer')
             <form method="POST" action="{{ route('cycle.lancer') }}" class="en-ligne">
                 @csrf
-                <button class="bouton principal" type="submit">↻ Lancer un cycle</button>
+                <button class="bouton principal" type="submit">Actualiser les prévisions</button>
             </form>
         @endcan
     </div>
 
-    <div class="indicateurs">
-        <div class="carte indicateur critique">
-            <div class="titre">Critique</div>
-            <div class="valeur">{{ $compteurs['critique'] }}</div>
-            <div class="discret petit">Saturation dans moins de {{ config('vigie.prevision.jours_critique') }} jours</div>
-        </div>
-        <div class="carte indicateur attention">
-            <div class="titre">Attention</div>
-            <div class="valeur">{{ $compteurs['attention'] }}</div>
-            <div class="discret petit">Saturation dans moins de {{ config('vigie.prevision.jours_attention') }} jours</div>
-        </div>
-        <div class="carte indicateur ok">
-            <div class="titre">Normal</div>
-            <div class="valeur">{{ $compteurs['ok'] }}</div>
-            <div class="discret petit">Aucune saturation à 30 jours</div>
-        </div>
-        <div class="carte indicateur alerte">
-            <div class="titre">Alertes à traiter</div>
-            <div class="valeur">{{ $nbAlertes }}</div>
-            <div class="discret petit"><a href="{{ route('alertes.index') }}">Voir les alertes →</a></div>
-        </div>
-    </div>
-
-    <div class="grille-2">
-        <section class="carte">
-            <div class="carte-tete">
-                <h2>Ressources par urgence</h2>
-                <span class="discret petit">{{ $ressources->count() }} ressources surveillées</span>
-            </div>
-            <div class="tableau-defilant">
-                <table class="tableau">
-                    <thead>
-                    <tr>
-                        <th>Ressource</th>
-                        <th>Utilisation</th>
-                        <th>Tendance</th>
-                        <th>Saturation prévue</th>
-                        <th>Niveau</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    @forelse ($ressources as $ressource)
-                        @php($p = $ressource->dernierePrevision)
-                        <tr class="cliquable" onclick="location.href='{{ route('ressources.show', $ressource) }}'">
-                            <td>
-                                <a class="ressource-nom" href="{{ route('ressources.show', $ressource) }}">{{ $ressource->equipement->nom }}</a>
-                                <div class="discret petit">{{ $ressource->libelle }}</div>
-                            </td>
-                            <td><x-jauge :ressource="$ressource" :prevision="$p" /></td>
-                            <td><x-tendance :prevision="$p" /></td>
-                            <td><x-saturation :prevision="$p" /></td>
-                            <td><x-badge-niveau :niveau="$p?->niveau" /></td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="5" class="vide">Aucune ressource. Ajoutez un équipement ou lancez <span class="mono">php artisan vigie:synchroniser</span>.</td></tr>
-                    @endforelse
-                    </tbody>
-                </table>
-            </div>
+    @if ($ressources->isEmpty())
+        <section class="panneau panneau-vide">
+            <h2>Aucune ressource surveillée</h2>
+            <p class="secondaire" style="margin-top:6px">
+                Importez les hôtes de Zabbix avec <code>php artisan vigie:synchroniser</code>,
+                ou <a href="{{ route('equipements.create') }}">ajoutez un équipement</a> à la main.
+            </p>
         </section>
+    @else
+        <x-echeancier :ressources="$ressources" />
 
-        <aside class="carte">
-            <div class="carte-tete">
-                <h2>Alertes récentes</h2>
-                <a class="petit" href="{{ route('alertes.index') }}">Tout voir</a>
-            </div>
-            @if ($alertes->isEmpty())
-                <div class="vide">Aucune alerte en attente. ✓</div>
-            @else
-                <ul class="liste-alertes">
-                    @foreach ($alertes as $alerte)
-                        <li>
-                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                                <x-badge-niveau :niveau="$alerte->niveau" />
-                                <span class="discret petit">{{ $alerte->created_at->diffForHumans() }}</span>
-                            </div>
-                            <a class="message" href="{{ route('ressources.show', $alerte->ressource) }}" style="color:inherit">{{ $alerte->message }}</a>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-        </aside>
-    </div>
+        <div class="colonnes">
+            <section class="panneau" aria-labelledby="titre-ressources">
+                <div class="panneau-tete">
+                    <h2 id="titre-ressources">Ressources, de la plus urgente à la moins urgente</h2>
+                    <span class="discret petit">Mise à jour automatique toutes les 5 min</span>
+                </div>
+                <div class="tableau-defilant">
+                    <table class="tableau">
+                        <thead>
+                        <tr>
+                            <th scope="col">Ressource</th>
+                            <th scope="col">Utilisation et seuil</th>
+                            <th scope="col">Progression</th>
+                            <th scope="col">Saturation prévue</th>
+                            <th scope="col">État</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach ($ressources as $ressource)
+                            @php($p = $ressource->dernierePrevision)
+                            <tr class="ligne-lien">
+                                <td>
+                                    <a class="lien-principal" href="{{ route('ressources.show', $ressource) }}">{{ $ressource->equipement->nom }}</a>
+                                    <span class="sous-ligne">{{ $ressource->libelle }}</span>
+                                </td>
+                                <td><x-jauge :ressource="$ressource" :prevision="$p" /></td>
+                                <td><x-tendance :prevision="$p" /></td>
+                                <td><x-saturation :prevision="$p" /></td>
+                                <td><x-badge-niveau :niveau="$p?->niveau" /></td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panneau" aria-labelledby="titre-alertes">
+                <div class="panneau-tete">
+                    <h2 id="titre-alertes">Alertes à traiter</h2>
+                    <a class="petit" href="{{ route('alertes.index') }}">Toutes les alertes</a>
+                </div>
+                @if ($alertes->isEmpty())
+                    <p class="panneau-vide">Aucune alerte en attente.</p>
+                @else
+                    <ul class="liste-alertes">
+                        @foreach ($alertes as $alerte)
+                            <li>
+                                <div class="alerte-tete">
+                                    <x-badge-niveau :niveau="$alerte->niveau" class="petit" />
+                                    <time class="discret petit" datetime="{{ $alerte->created_at->toIso8601String() }}">{{ $alerte->created_at->diffForHumans() }}</time>
+                                </div>
+                                <p class="alerte-message"><a href="{{ route('ressources.show', $alerte->ressource) }}">{{ $alerte->message }}</a></p>
+                            </li>
+                        @endforeach
+                    </ul>
+                    @if ($nbAlertes > $alertes->count())
+                        <p class="pagination"><a href="{{ route('alertes.index') }}">Voir les {{ $nbAlertes }} alertes à traiter</a></p>
+                    @endif
+                @endif
+            </section>
+        </div>
+    @endif
 @endsection
+
+@push('scripts')
+    <script>
+        // Écran de supervision : rechargement toutes les 5 minutes, seulement si l'onglet est visible
+        setInterval(function () {
+            if (document.visibilityState === 'visible') {
+                location.reload();
+            }
+        }, 5 * 60 * 1000);
+    </script>
+@endpush

@@ -24,23 +24,23 @@ class DatabaseSeeder extends Seeder
         }
 
         $maquette = [
-            ['pfsense', TypeEquipement::PareFeu, '192.168.10.1', 'Pare-feu / routeur pfSense CE (passerelle LAN, sortie WAN)', [
+            ['pfsense', TypeEquipement::PareFeu, '192.168.10.1', 'pfSense CE, passerelle des réseaux ADMIN et SERVEURS', [
                 [TypeRessource::Wan, 'Bande passante WAN'],
                 [TypeRessource::Ram, 'Mémoire'],
             ]],
-            ['srv-supervision', TypeEquipement::Serveur, '192.168.10.20', 'Ubuntu 24.04 — Zabbix 7.0 LTS', [
+            ['srv-supervision', TypeEquipement::Serveur, '192.168.10.20', 'Ubuntu 24.04, Zabbix 7.0 LTS', [
                 [TypeRessource::Disque, 'Disque /'],
                 [TypeRessource::Ram, 'Mémoire'],
             ]],
-            ['srv-web', TypeEquipement::Serveur, '192.168.20.10', 'Ubuntu 24.04 — Nginx, application intranet', [
+            ['srv-web', TypeEquipement::Serveur, '192.168.20.10', 'Ubuntu 24.04, Nginx (intranet)', [
                 [TypeRessource::Disque, 'Disque /'],
                 [TypeRessource::Ram, 'Mémoire'],
             ]],
-            ['srv-bdd', TypeEquipement::Serveur, '192.168.20.11', 'Ubuntu 24.04 — MariaDB', [
+            ['srv-bdd', TypeEquipement::Serveur, '192.168.20.11', 'Ubuntu 24.04, MariaDB', [
                 [TypeRessource::Disque, 'Disque /'],
                 [TypeRessource::Ram, 'Mémoire'],
             ]],
-            ['srv-fichiers', TypeEquipement::Serveur, '192.168.20.12', 'Ubuntu 24.04 — Samba (partages)', [
+            ['srv-fichiers', TypeEquipement::Serveur, '192.168.20.12', 'Ubuntu 24.04, Samba (partages de fichiers)', [
                 [TypeRessource::Disque, 'Disque /'],
                 [TypeRessource::Ram, 'Mémoire'],
             ]],

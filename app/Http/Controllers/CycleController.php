@@ -11,6 +11,6 @@ class CycleController extends Controller
     {
         LancerCycleSupervision::dispatch();
 
-        return back()->with('succes', 'Cycle de supervision lancé : collecte des mesures et recalcul des prévisions.');
+        return back()->with('succes', 'Actualisation lancée : les nouvelles mesures sont collectées et les prévisions recalculées.');
     }
 }

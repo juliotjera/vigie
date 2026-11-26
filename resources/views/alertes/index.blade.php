@@ -3,59 +3,74 @@
 @section('titre', 'Alertes')
 
 @section('contenu')
-    <div class="entete">
+    <div class="tete-page">
         <div>
             <h1>Alertes</h1>
-            <p>Une alerte est créée quand une prévision s'aggrave. Elle reste active jusqu'à son acquittement.</p>
+            <p class="resume">Une alerte est créée quand l'état d'une ressource s'aggrave. Elle reste à traiter jusqu'à sa prise en charge.</p>
         </div>
-        <nav class="onglets">
-            <a href="{{ route('alertes.index') }}" @class(['actif' => $filtre !== 'toutes'])>À traiter</a>
-            <a href="{{ route('alertes.index', ['filtre' => 'toutes']) }}" @class(['actif' => $filtre === 'toutes'])>Historique complet</a>
-        </nav>
     </div>
 
-    <section class="carte">
-        <div class="tableau-defilant">
-            <table class="tableau">
-                <thead>
-                <tr><th>Date</th><th>Niveau</th><th>Message</th><th>Prise en charge</th><th></th></tr>
-                </thead>
-                <tbody>
-                @forelse ($alertes as $alerte)
+    <section class="panneau">
+        <nav class="onglets" aria-label="Filtrer les alertes" style="padding:0 12px">
+            <a href="{{ route('alertes.index') }}" @if ($filtre !== 'toutes') aria-current="page" @endif>À traiter</a>
+            <a href="{{ route('alertes.index', ['filtre' => 'toutes']) }}" @if ($filtre === 'toutes') aria-current="page" @endif>Historique complet</a>
+        </nav>
+
+        @if ($alertes->isEmpty())
+            <p class="panneau-vide">
+                {{ $filtre === 'toutes' ? 'Aucune alerte n\'a encore été émise.' : 'Aucune alerte à traiter. Les nouvelles alertes apparaîtront ici.' }}
+            </p>
+        @else
+            <div class="tableau-defilant">
+                <table class="tableau">
+                    <thead>
                     <tr>
-                        <td class="petit" style="white-space:nowrap">{{ $alerte->created_at->translatedFormat('d/m/Y H\hi') }}</td>
-                        <td><x-badge-niveau :niveau="$alerte->niveau" /></td>
-                        <td><a href="{{ route('ressources.show', $alerte->ressource) }}" style="color:inherit">{{ $alerte->message }}</a></td>
-                        <td class="petit">
-                            @if ($alerte->acquittee_le)
-                                {{ $alerte->acquereur?->name ?? '—' }}<div class="discret">{{ $alerte->acquittee_le->translatedFormat('d/m H\hi') }}</div>
-                            @else
-                                <span class="discret">En attente</span>
-                            @endif
-                        </td>
-                        <td class="nombre">
-                            @if (! $alerte->acquittee_le)
-                                @can('administrer')
-                                    <form method="POST" action="{{ route('alertes.acquitter', $alerte) }}" class="en-ligne">
-                                        @csrf @method('PATCH')
-                                        <button class="bouton mini" type="submit">Acquitter</button>
-                                    </form>
-                                @endcan
-                            @endif
-                        </td>
+                        <th scope="col">Émise le</th>
+                        <th scope="col">État</th>
+                        <th scope="col">Message</th>
+                        <th scope="col">Prise en charge</th>
+                        @can('administrer')<th scope="col"><span class="visuellement-cache">Action</span></th>@endcan
                     </tr>
-                @empty
-                    <tr><td colspan="5" class="vide">Aucune alerte {{ $filtre === 'toutes' ? '' : 'à traiter' }}.</td></tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if ($alertes->hasPages())
-            <div class="pagination">
-                @if ($alertes->previousPageUrl())<a href="{{ $alertes->previousPageUrl() }}">← Précédentes</a>@endif
-                <span class="courante">Page {{ $alertes->currentPage() }} / {{ $alertes->lastPage() }}</span>
-                @if ($alertes->nextPageUrl())<a href="{{ $alertes->nextPageUrl() }}">Suivantes →</a>@endif
+                    </thead>
+                    <tbody>
+                    @foreach ($alertes as $alerte)
+                        <tr>
+                            <td class="sans-retour">
+                                <time datetime="{{ $alerte->created_at->toIso8601String() }}">{{ $alerte->created_at->translatedFormat('j M, H \h i') }}</time>
+                            </td>
+                            <td><x-badge-niveau :niveau="$alerte->niveau" /></td>
+                            <td class="alerte-message"><a href="{{ route('ressources.show', $alerte->ressource) }}">{{ $alerte->message }}</a></td>
+                            <td class="petit">
+                                @if ($alerte->acquittee_le)
+                                    {{ $alerte->acquereur?->name ?? 'Compte supprimé' }}
+                                    <span class="sous-ligne">{{ $alerte->acquittee_le->translatedFormat('j M, H \h i') }}</span>
+                                @else
+                                    <span class="discret">En attente</span>
+                                @endif
+                            </td>
+                            @can('administrer')
+                                <td class="nombre">
+                                    @unless ($alerte->acquittee_le)
+                                        <form method="POST" action="{{ route('alertes.acquitter', $alerte) }}" class="en-ligne">
+                                            @csrf @method('PATCH')
+                                            <button class="bouton compact" type="submit">Prendre en charge</button>
+                                        </form>
+                                    @endunless
+                                </td>
+                            @endcan
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
             </div>
+        @endif
+
+        @if ($alertes->hasPages())
+            <nav class="pagination" aria-label="Pages">
+                @if ($alertes->previousPageUrl())<a href="{{ $alertes->previousPageUrl() }}">Page précédente</a>@else<span></span>@endif
+                <span class="discret">Page {{ $alertes->currentPage() }} sur {{ $alertes->lastPage() }}</span>
+                @if ($alertes->nextPageUrl())<a href="{{ $alertes->nextPageUrl() }}">Page suivante</a>@else<span></span>@endif
+            </nav>
         @endif
     </section>
 @endsection

@@ -3,44 +3,56 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('titre', 'Tableau de bord') · Vigie</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f1b2d'/%3E%3Cpath d='M6 21l6-7 5 4 9-10' fill='none' stroke='%2360a5fa' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <title>@yield('titre', 'Vue d\'ensemble') – Vigie</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232e3d9e'/%3E%3Cpath d='M6 22h20' stroke='%238d97d6' stroke-width='2'/%3E%3Cpath d='M7 19l6-6 5 3 7-8' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="{{ asset('css/vigie.css') }}">
 </head>
 <body>
-<header class="barre">
-    <div class="barre-contenu">
-        <a href="{{ route('tableau-de-bord') }}" class="logo">
-            <x-logo />
-            <span>Vigie<small>Prévision de saturation</small></span>
-        </a>
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
 
-        <nav class="nav">
-            <a href="{{ route('tableau-de-bord') }}" @class(['actif' => request()->routeIs('tableau-de-bord')])>Tableau de bord</a>
-            <a href="{{ route('equipements.index') }}" @class(['actif' => request()->routeIs('equipements.*', 'ressources.*')])>Équipements</a>
-            <a href="{{ route('alertes.index') }}" @class(['actif' => request()->routeIs('alertes.*')])>
+<header class="entete-site">
+    <div class="entete-site-contenu">
+        <a href="{{ route('tableau-de-bord') }}" class="marque"><x-logo /> Vigie</a>
+
+        <nav class="navigation" aria-label="Navigation principale">
+            <a href="{{ route('tableau-de-bord') }}" @if (request()->routeIs('tableau-de-bord')) aria-current="page" @endif>Vue d'ensemble</a>
+            <a href="{{ route('equipements.index') }}" @if (request()->routeIs('equipements.*', 'ressources.*')) aria-current="page" @endif>Équipements</a>
+            <a href="{{ route('alertes.index') }}" @if (request()->routeIs('alertes.*')) aria-current="page" @endif>
                 Alertes
-                @if ($nbAlertesActives > 0)<span class="pastille">{{ $nbAlertesActives }}</span>@endif
+                @if ($nbAlertesActives > 0)
+                    <span class="compteur">{{ $nbAlertesActives }}<span class="visuellement-cache"> à traiter</span></span>
+                @endif
             </a>
         </nav>
 
-        <div class="utilisateur">
-            <span class="source" title="Origine des métriques (VIGIE_SOURCE)">{{ $nomSource }}</span>
-            <span>{{ auth()->user()->name }} <span class="discret">· {{ auth()->user()->role }}</span></span>
+        <div class="session">
+            <span @class(['fraicheur', 'en-retard' => $donneesEnRetard]) title="Source des mesures : {{ $nomSource }}">
+                @if ($dernierCycle)
+                    {{ $donneesEnRetard ? 'Données en retard' : $nomSource }}, mises à jour {{ $dernierCycle->diffForHumans() }}
+                @else
+                    {{ $nomSource }}, aucune collecte
+                @endif
+            </span>
+            <span class="utilisateur">
+                {{ auth()->user()->name }}
+                <small>{{ auth()->user()->estAdmin() ? 'Administrateur' : 'Lecture seule' }}</small>
+            </span>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button class="lien-barre" type="submit">Déconnexion</button>
+                <button class="bouton-texte" type="submit">Se déconnecter</button>
             </form>
         </div>
     </div>
 </header>
 
-<main class="conteneur">
+<main class="page" id="contenu">
     @if (session('succes'))
-        <div class="message-flash succes">{{ session('succes') }}</div>
+        <p class="message-flash" role="status">{{ session('succes') }}</p>
     @endif
 
     @yield('contenu')
 </main>
+
+@stack('scripts')
 </body>
 </html>

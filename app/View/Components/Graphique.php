@@ -126,7 +126,7 @@ class Graphique extends Component
             $this->saturation = [
                 'x' => $this->x(max($maintenant->getTimestamp(), $p->saturation_prevue_le->getTimestamp())),
                 'y' => $this->ySeuil,
-                'texte' => $p->saturation_prevue_le->translatedFormat('D d/m H\hi'),
+                'texte' => $p->saturation_prevue_le->translatedFormat('D j M, H \h i'),
             ];
         }
     }

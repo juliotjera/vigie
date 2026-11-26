@@ -1,9 +1,11 @@
 @props(['prevision' => null])
-@if ($prevision?->saturation_prevue_le === null)
-    <span class="discret">{{ $prevision?->niveau === \App\Enums\Niveau::Inconnu ? '—' : 'Non prévue' }}</span>
+@if ($prevision === null || $prevision->niveau === \App\Enums\Niveau::Inconnu)
+    <span class="discret">Pas assez de mesures</span>
+@elseif ($prevision->saturation_prevue_le === null)
+    <span class="secondaire">Aucune</span>
 @elseif ($prevision->saturation_prevue_le->gt($prevision->calculee_le->copy()->addYear()))
-    <span class="discret">Au-delà d'un an</span>
+    <span class="secondaire">Plus d'un an</span>
 @else
-    <div>{{ ucfirst($prevision->delaiLisible()) }}</div>
-    <div class="discret petit">{{ $prevision->saturation_prevue_le->translatedFormat('D d M, H\hi') }}</div>
+    <span class="sans-retour">{{ ucfirst($prevision->delaiLisible()) }}</span>
+    <span class="sous-ligne sans-retour">{{ $prevision->saturation_prevue_le->translatedFormat('D j M, H \h i') }}</span>
 @endif

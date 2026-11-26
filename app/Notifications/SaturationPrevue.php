@@ -28,7 +28,7 @@ class SaturationPrevue extends Notification
             ->greeting('Bonjour '.$notifiable->name.',')
             ->line($this->alerte->message)
             ->action('Voir la ressource', route('ressources.show', $ressource))
-            ->line('Pensez à acquitter l\'alerte une fois la situation prise en charge.');
+            ->line('Une fois la situation traitée, marquez l\'alerte comme prise en charge dans Vigie.');
     }
 
     public function toTelegram(object $notifiable): string
