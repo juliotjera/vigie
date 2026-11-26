@@ -80,7 +80,7 @@ trois fois moins, pour les mêmes outils (`apt`, `systemd`, paquets Zabbix offic
 | Langue, pays, clavier | Français, Madagascar, Français |
 | Nom de machine | `debian-modele` |
 | Mot de passe root | **Laisser vide** : le compte créé ensuite reçoit alors `sudo` |
-| Utilisateur | `admin`, avec un mot de passe solide |
+| Utilisateur | Nom complet « Administrateur », identifiant `vigie` (`admin` est réservé par Debian 13), mot de passe solide |
 | Partitionnement | Assisté, disque entier, tout dans une seule partition |
 | Miroir | Un miroir proche (France ou Madagascar si proposé) |
 | Logiciels | **Uniquement** « serveur SSH » et « utilitaires usuels du système » (décocher l'environnement de bureau) |

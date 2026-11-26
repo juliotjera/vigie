@@ -3,7 +3,7 @@
 ## Installation
 
 1. Télécharger l'ISO **pfSense CE 2.7.x** (amd64) et créer une VM FreeBSD 64 bits : 1 Go de RAM, 8 Go de disque, 3 cartes réseau (voir [01-maquette-reseau.md](01-maquette-reseau.md)).
-2. Installer avec les options par défaut (ZFS), puis redémarrer sans l'ISO.
+2. Installer avec **Auto (UFS)** et un schéma **GPT**, puis redémarrer sans l'ISO. (ZFS demande des réglages en dessous de 8 Go de RAM ; avec 1 Go, UFS est plus adapté.)
 3. Dans la console, **1) Assign Interfaces** : WAN = `em0`, LAN = `em1`, OPT1 = `em2`.
 4. **2) Set interface IP address** : LAN = `192.168.10.1/24` (sans DHCP), OPT1 = `192.168.20.1/24`.
 5. Depuis le PC hôte, ouvrir `https://192.168.10.1` (identifiants par défaut `admin` / `pfsense`) et **changer le mot de passe** dans l'assistant.
