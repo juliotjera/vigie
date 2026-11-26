@@ -33,7 +33,16 @@ $ErrorActionPreference = 'Stop'
 $vbm = Join-Path $env:VBOX_MSI_INSTALL_PATH 'VBoxManage.exe'
 if (-not (Test-Path $vbm)) { $vbm = 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe' }
 
-function VBox { & $vbm @args; if ($LASTEXITCODE -ne 0) { throw "VBoxManage $($args -join ' ') a échoué" } }
+# VBoxManage écrit sa barre de progression (0%...100%) sur la sortie d'erreur : on ne juge que son code de retour
+function VBox {
+    $avant = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $sortie = & $vbm @args 2>&1 | ForEach-Object { "$_" }
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $avant
+    if ($code -ne 0) { throw "VBoxManage $($args -join ' ') a échoué : $($sortie -join ' ')" }
+    $sortie | Where-Object { $_ -notmatch '^0%\.\.\.' }
+}
 function Existe([string] $Nom) { return [bool]((& $vbm list vms) -match "^`"$Nom`"") }
 
 function Configurer-Carte([string] $Nom, [int] $Numero, [string] $Type) {
