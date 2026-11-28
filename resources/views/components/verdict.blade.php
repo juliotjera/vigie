@@ -11,16 +11,16 @@
     <p class="verdict-texte">
         @if ($p === null || $p->niveau === \App\Enums\Niveau::Inconnu)
             <strong>Pas encore de prévision.</strong>
-            <span class="secondaire">Il faut au moins {{ config('vigie.prevision.mesures_minimum') }} mesures ; {{ $p?->nb_mesures ?? 0 }} reçue(s) pour l'instant.</span>
+            <span class="secondaire">Il faut au moins {{ config('vigie.prevision.mesures_minimum') }} mesures couvrant {{ config('vigie.prevision.historique_minimum_heures') }} h d'observation ; {{ $p?->nb_mesures ?? 0 }} mesure(s) pour l'instant.</span>
         @elseif ($p->valeur_actuelle >= $ressource->seuil)
             <strong>Seuil dépassé : {{ $nombre($p->valeur_actuelle) }} % pour un seuil de {{ $ressource->seuil }} %.</strong>
             <span class="secondaire">Une intervention est nécessaire dès maintenant.</span>
+        @elseif ($p->saturation_prevue_le === null && $p->pente_par_jour > 0)
+            <strong>Pas de saturation prévue avant un an.</strong>
+            <span class="secondaire">La hausse est très lente : {{ $nombre($p->pente_par_jour, 2) }} point par jour {{ $periode }}.</span>
         @elseif ($p->saturation_prevue_le === null)
             <strong>Aucune saturation prévue.</strong>
             <span class="secondaire">L'utilisation est stable ou en baisse {{ $periode }} ({{ $nombre($p->valeur_actuelle) }} % actuellement).</span>
-        @elseif ($p->saturation_prevue_le->gt($p->calculee_le->copy()->addYear()))
-            <strong>Pas de saturation prévue avant un an.</strong>
-            <span class="secondaire">La hausse est très lente : {{ $nombre($p->pente_par_jour, 2) }} point par jour {{ $periode }}.</span>
         @else
             <strong>Atteindra {{ $ressource->seuil }} % {{ $p->delaiLisible() }}, {{ $p->saturation_prevue_le->translatedFormat('l j F \v\e\r\s H \h i') }}.</strong>
             <span class="secondaire">

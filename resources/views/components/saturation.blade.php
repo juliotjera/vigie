@@ -1,6 +1,6 @@
 @props(['prevision' => null])
 @if ($prevision === null || $prevision->niveau === \App\Enums\Niveau::Inconnu)
-    <span class="discret">Pas assez de mesures</span>
+    <span class="discret">Historique trop court</span>
 @elseif ($prevision->saturation_prevue_le === null)
     <span class="secondaire">Aucune</span>
 @elseif ($prevision->saturation_prevue_le->gt($prevision->calculee_le->copy()->addYear()))
