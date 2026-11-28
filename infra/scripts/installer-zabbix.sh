@@ -1,14 +1,25 @@
 #!/usr/bin/env bash
 # Installe Zabbix 7.0 LTS (serveur + interface web + agent 2) sur Debian 13.
-# Usage : sudo bash installer-zabbix.sh 'MotDePasseBaseZabbix'
+# Usage : sudo bash installer-zabbix.sh
+#   Le mot de passe de la base est généré au hasard et rangé dans /root/zabbix-bdd.txt (lisible par root seul).
+#   L'interface web est configurée directement : pas d'assistant d'installation à remplir.
 set -euo pipefail
 
-MDP_BDD="${1:?Indiquez le mot de passe de la base Zabbix en argument}"
 VERSION="7.0"
+FICHIER_MDP=/root/zabbix-bdd.txt
 
 if [[ $EUID -ne 0 ]]; then
     echo "Lancer ce script avec sudo." >&2
     exit 1
+fi
+
+# Mot de passe de la base : réutilisé si le script est relancé, sinon généré
+if [[ -s "$FICHIER_MDP" ]]; then
+    MDP_BDD=$(cat "$FICHIER_MDP")
+else
+    MDP_BDD=$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 24 || true)
+    install -m 600 /dev/null "$FICHIER_MDP"
+    echo "$MDP_BDD" > "$FICHIER_MDP"
 fi
 
 echo "==> Dépôt officiel Zabbix ${VERSION}"
@@ -44,6 +55,36 @@ echo "==> Configuration du serveur Zabbix"
 sed -i "s/^# DBPassword=.*/DBPassword=${MDP_BDD}/" /etc/zabbix/zabbix_server.conf
 sed -i "s/^DBPassword=.*/DBPassword=${MDP_BDD}/" /etc/zabbix/zabbix_server.conf
 
+echo "==> Configuration de l'interface web (remplace l'assistant d'installation)"
+cat > /etc/zabbix/web/zabbix.conf.php <<PHP
+<?php
+\$DB['TYPE']            = 'MYSQL';
+\$DB['SERVER']          = 'localhost';
+\$DB['PORT']            = '0';
+\$DB['DATABASE']        = 'zabbix';
+\$DB['USER']            = 'zabbix';
+\$DB['PASSWORD']        = '${MDP_BDD}';
+\$DB['SCHEMA']          = '';
+\$DB['ENCRYPTION']      = false;
+\$DB['KEY_FILE']        = '';
+\$DB['CERT_FILE']       = '';
+\$DB['CA_FILE']         = '';
+\$DB['VERIFY_HOST']     = false;
+\$DB['CIPHER_LIST']     = '';
+\$DB['VAULT']           = '';
+\$DB['VAULT_URL']       = '';
+\$DB['VAULT_PREFIX']    = '';
+\$DB['VAULT_DB_PATH']   = '';
+\$DB['VAULT_TOKEN']     = '';
+\$DB['VAULT_CERT_FILE'] = '';
+\$DB['VAULT_KEY_FILE']  = '';
+\$DB['DOUBLE_IEEE754']  = true;
+\$ZBX_SERVER_NAME       = 'Vigie';
+\$IMAGE_FORMAT_DEFAULT  = IMAGE_FORMAT_PNG;
+PHP
+chown www-data:www-data /etc/zabbix/web/zabbix.conf.php
+chmod 640 /etc/zabbix/web/zabbix.conf.php
+
 echo "==> Démarrage des services"
 systemctl restart zabbix-server zabbix-agent2 apache2
 systemctl enable zabbix-server zabbix-agent2 apache2
@@ -57,4 +98,5 @@ fi
 
 IP=$(hostname -I | awk '{print $1}')
 echo
-echo "Zabbix est installé. Terminer la configuration sur http://${IP}/zabbix (Admin / zabbix)."
+echo "Zabbix est installé : http://${IP}/zabbix"
+echo "Connexion par défaut : Admin / zabbix. Changer ce mot de passe dès la première connexion."

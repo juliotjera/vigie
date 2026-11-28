@@ -4,15 +4,18 @@
 
 Le script [scripts/installer-zabbix.sh](scripts/installer-zabbix.sh) installe Zabbix 7.0 LTS avec MariaDB, Apache et PHP :
 
+Les scripts arrivent dans les VM par un petit CD virtuel (`D:\ISO\vigie-scripts-2.iso`, créé avec
+[scripts/creer-iso-scripts.ps1](scripts/creer-iso-scripts.ps1)), déjà inséré par `creer-maquette.ps1 -Cloner` :
+
 ```bash
-scp infra/scripts/installer-zabbix.sh admin@192.168.10.20:
-ssh admin@192.168.10.20
-sudo bash installer-zabbix.sh 'MotDePasseBaseZabbix'
+sudo mount /dev/sr0 /mnt
+sudo bash /mnt/installer-zabbix.sh
 ```
 
-Ouvrir ensuite `http://192.168.10.20/zabbix` et suivre l'assistant : base `zabbix`, utilisateur `zabbix`,
-le mot de passe donné au script, fuseau horaire `Indian/Antananarivo`.
-Connexion par défaut : `Admin` / `zabbix`. **Changer ce mot de passe immédiatement.**
+Le script génère lui-même le mot de passe de la base (rangé dans `/root/zabbix-bdd.txt`, lisible par root seul)
+et configure directement l'interface web : il n'y a pas d'assistant à remplir.
+Ouvrir ensuite `http://192.168.10.20/zabbix`. Connexion par défaut : `Admin` / `zabbix`.
+**Changer ce mot de passe immédiatement.**
 
 ## Agents sur les serveurs
 
