@@ -50,7 +50,7 @@ Vigie ne lit que les items dont la clé figure dans `config/vigie.php` (`zabbix.
 | Type | Clé Zabbix | Fourni par |
 |---|---|---|
 | Disque | `vfs.fs.dependent.size[/,pused]` | modèle *Linux by Zabbix agent* (% utilisé de `/`) |
-| Mémoire | `vm.memory.utilization` | modèle *Linux by Zabbix agent* |
+| Mémoire | `vm.memory.util` (ou `vm.memory.utilization`) | modèle *Linux by Zabbix agent* (Zabbix 7.0 : `vm.memory.util`) |
 | WAN | `vigie.wan.utilisation` | item calculé, à créer (ci-dessous) |
 
 > Si le modèle pfSense ne fournit pas `vm.memory.utilization`, créer un item calculé avec cette clé à

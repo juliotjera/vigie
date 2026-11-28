@@ -108,7 +108,7 @@ class ZabbixTest extends TestCase
                 'item.get' => [
                     ['itemid' => '9001', 'hostid' => '10501', 'key_' => 'vigie.wan.utilisation', 'name' => 'WAN'],
                     ['itemid' => '9002', 'hostid' => '10502', 'key_' => 'vfs.fs.dependent.size[/,pused]', 'name' => 'Disque'],
-                    ['itemid' => '9003', 'hostid' => '10502', 'key_' => 'vm.memory.utilization', 'name' => 'RAM'],
+                    ['itemid' => '9003', 'hostid' => '10502', 'key_' => 'vm.memory.util', 'name' => 'RAM'],
                 ],
             }]);
         });

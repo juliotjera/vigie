@@ -22,6 +22,8 @@ return [
         'fenetre_recente_heures' => (int) env('VIGIE_FENETRE_RECENTE_HEURES', 6),
         // En dessous de ce nombre de mesures, la prévision est « inconnue »
         'mesures_minimum' => 6,
+        // Et en dessous de cette durée d'observation (un hôte qui vient d'être ajouté à Zabbix)
+        'historique_minimum_heures' => (int) env('VIGIE_HISTORIQUE_MINIMUM_HEURES', 24),
         // Niveaux selon le nombre de jours avant saturation
         'jours_critique' => 7,
         'jours_attention' => 30,
@@ -34,7 +36,7 @@ return [
         // Clés d'items Zabbix reconnues pour chaque type de ressource
         'cles' => [
             'disque' => ['vfs.fs.dependent.size[/,pused]', 'vfs.fs.size[/,pused]'],
-            'ram' => ['vm.memory.utilization'],
+            'ram' => ['vm.memory.util', 'vm.memory.utilization'],
             'wan' => ['vigie.wan.utilisation'],
         ],
     ],
