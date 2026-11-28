@@ -109,7 +109,7 @@ Côté Zabbix, [scripts/ajouter-pfsense.ps1](scripts/ajouter-pfsense.ps1) décla
 l'item WAN calculé ; les phrases secrètes sont saisies au clavier :
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File infra\scriptsjouter-pfsense.ps1 -DebitWanMbits 20
+powershell -ExecutionPolicy Bypass -File infra\scripts\ajouter-pfsense.ps1 -DebitWanMbits 20
 ```
 
 Test manuel possible depuis `srv-supervision` :
