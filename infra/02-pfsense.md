@@ -47,6 +47,42 @@ Créer d'abord des **alias** (*Firewall → Aliases*) pour rendre les règles li
 | 3 | Block | any | SERVEURS net | ADMIN net | any | Isolation : la production ne voit pas l'admin |
 | 4 | Pass | TCP | SERVEURS net | any | PORTS_WEB | Mises à jour (apt) |
 
+### Variante sans interface web : `easyrule` en console
+
+Tant que le PC hôte n'est pas sur le réseau ADMIN (carte host-only pas encore en 192.168.10.254), on peut
+créer les règles SERVEURS depuis la console pfSense, option **8) Shell** :
+
+```sh
+easyrule pass opt1 tcp 192.168.20.0/24 192.168.10.20 10051   # agents → Zabbix
+easyrule pass opt1 udp 192.168.20.0/24 192.168.20.1 53       # DNS
+easyrule pass opt1 tcp 192.168.20.0/24 any 80                # apt
+easyrule pass opt1 tcp 192.168.20.0/24 any 443
+easyrule pass opt1 icmp 192.168.20.0/24 any                  # ping (diagnostic)
+sync                                                         # écrire la config sur le disque
+pfctl -sr | grep em2                                         # contrôle : 5 règles « pass »
+```
+
+> Sans `sync`, une coupure brutale du PC peut faire perdre les règles (constaté sur la maquette :
+> au redémarrage, OPT1 n'avait plus que le blocage par défaut et srv-web ne joignait plus rien).
+> Ces règles ont les adresses en dur ; les reprendre ensuite dans l'interface web avec les alias.
+
+### DNS : résolveur en mode forwarding
+
+Par défaut, le *DNS Resolver* (Unbound) de pfSense interroge lui-même les serveurs racines. Sur un réseau
+qui filtre le DNS sortant (réseau d'école, box, VirtualBox NAT), il échoue (`drill deb.debian.org @127.0.0.1`
+→ erreur réseau) et aucun serveur ne peut faire `apt update`.
+
+*Services → DNS Resolver* :
+- cocher **Enable Forwarding Mode** : Unbound transmet les requêtes au DNS reçu par DHCP sur le WAN ;
+- décocher **DNSSEC** si ce DNS amont supprime les signatures (symptôme : l'amont répond `NOERROR`,
+  Unbound répond `SERVFAIL`).
+
+Vérification en console (option 8) :
+
+```sh
+drill deb.debian.org @127.0.0.1 | grep -E 'rcode|IN.A'   # NOERROR + une adresse
+```
+
 Vérifier depuis `srv-web` :
 
 ```bash
