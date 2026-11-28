@@ -80,6 +80,20 @@ Vérifier que les items gardent au moins **14 jours** d'historique (*History sto
 
 Vigie n'a besoin que de **lire**. On lui crée un compte dédié, limité à trois méthodes d'API.
 
+### Version automatisée
+
+Depuis le PC hôte, [scripts/configurer-zabbix.ps1](scripts/configurer-zabbix.ps1) fait tout par l'API :
+il déclare `srv-web` et `srv-supervision` dans le groupe *Serveurs Linux*, crée le rôle, le groupe, le
+compte `vigie-api` et un jeton valable un an. Il vérifie ensuite que le jeton lit sans pouvoir modifier,
+puis écrit `VIGIE_SOURCE`, `ZABBIX_URL` et `ZABBIX_TOKEN` dans le `.env` de Vigie. Le mot de passe Admin
+est saisi au clavier et le jeton n'est jamais affiché.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra\scripts\configurer-zabbix.ps1
+```
+
+### Version manuelle (interface web)
+
 1. *Users → User roles → Create* : rôle `Vigie (lecture API)`
    - Type d'utilisateur : *User*
    - Accès à l'interface : tout décocher
