@@ -32,7 +32,7 @@ class PredicteurSaturation
 
     public function __construct(
         private int $mesuresMinimum = 6,
-        private int $fenetreRecenteHeures = 6,
+        private float $fenetreRecenteHeures = 6,
         private int $joursCritique = 7,
         private int $joursAttention = 30,
         // Recul minimum avant d'extrapoler : quelques heures pour un disque qui ne fait que se remplir,
@@ -53,6 +53,18 @@ class PredicteurSaturation
             $config['historique_minimum_heures'],
             $config['historique_minimum_cyclique_heures'],
         );
+    }
+
+    /** Fenêtre de la tendance récente en clair : « 6 dernières heures », « 15 dernières minutes » (ou « 6 h », « 15 min »). */
+    public static function libelleFenetreRecente(bool $court = false): string
+    {
+        $heures = (float) config('vigie.prevision.fenetre_recente_heures');
+        [$valeur, $long, $abrege] = $heures >= 1
+            ? [round($heures, 1), 'dernières heures', 'h']
+            : [(int) round($heures * 60), 'dernières minutes', 'min'];
+        $valeur = str_replace('.', ',', (string) $valeur);
+
+        return $court ? "$valeur $abrege" : "$valeur $long";
     }
 
     /**

@@ -28,6 +28,8 @@
         <env name="DB_URL" value=""/>
         <env name="VIGIE_SOURCE" value="simulation"/>
         <env name="ZABBIX_TOKEN" value=""/>
+        <env name="VIGIE_FENETRE_RECENTE_HEURES" value="6"/>
+        <env name="VIGIE_HISTORIQUE_MINIMUM_HEURES" value="6"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

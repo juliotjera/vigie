@@ -3,7 +3,7 @@
     $p = $prevision;
     $nombre = fn (?float $v, int $d = 1) => number_format((float) $v, $d, ',', ' ');
     $periode = $p?->tendance === 'recente'
-        ? 'sur les '.config('vigie.prevision.fenetre_recente_heures').' dernières heures, nettement plus vite que d\'habitude'
+        ? 'sur les '.\App\Services\Prevision\PredicteurSaturation::libelleFenetreRecente().', nettement plus vite que d\'habitude'
         : 'sur les '.config('vigie.prevision.fenetre_fond_jours').' derniers jours';
 @endphp
 <div {{ $attributes->class(['verdict', $p?->niveau->value ?? 'inconnu']) }} role="status">

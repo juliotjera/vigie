@@ -5,17 +5,25 @@
 > Il calcule la tendance de chaque disque, mémoire et lien WAN, et **prévient l'équipe avant la saturation**,
 > au lieu d'alerter une fois le seuil dépassé.
 
-![Tableau de bord](docs/captures/tableau-de-bord.jpg)
+![Tableau de bord sur la vraie maquette : le disque de srv-web saturera dans 10 minutes](docs/captures/reel-tableau-de-bord.jpg)
+
+*Capture réelle (maquette VirtualBox, données Zabbix) : le disque de srv-web, rempli par le script de démo,
+est annoncé saturé dans 10 minutes alors qu'il n'est qu'à 62 %.*
 
 ## Le principe en une image
 
 ```
-pfSense ─┐
-srv-web ─┼─(SNMPv3 / agents)─► Zabbix ─(API JSON-RPC)─► Vigie ─► tableau de bord
-srv-bdd ─┘                     historique                 │        + alertes e-mail / Telegram
-                                                          └─ régression linéaire :
-                                                             « disque plein le 28/11 vers 14 h »
+            partie SR (VirtualBox)                                  partie GL (Laravel)
+┌───────────────────────────────────────────────────────┐
+│ pfSense ──── SNMPv3 chiffré ───┐                       │
+│ srv-web ──── agent Zabbix ─────┼─► Zabbix              │── API JSON-RPC ──► Vigie ─► tableau de bord
+│  (réseau SERVEURS, filtré)     │   (srv-supervision,   │   jeton en          │        + alertes
+│ srv-supervision ── agent ──────┘    historique)        │   lecture seule     └─ régression linéaire :
+└───────────────────────────────────────────────────────┘                        « disque plein dans 2 h »
 ```
+
+Le point de jonction entre les deux matières est **l'API de Zabbix** : la partie SR produit un historique
+fiable et sécurisé, la partie GL le transforme en décision.
 
 ## Démarrage rapide (sans infrastructure, mode simulation)
 
@@ -58,7 +66,7 @@ Dans `.env` : `DB_CONNECTION=mysql`, `DB_DATABASE=vigie`, `DB_USERNAME=root`, `D
 | `php artisan vigie:incident srv-fichiers` | Démo : simule un disque qui se remplit vite (`--annuler` pour revenir) |
 | `php artisan vigie:jeton admin@vigie.test grafana` | Crée un jeton pour l'API REST (affiché une seule fois) |
 | `php artisan model:prune` | Purge les mesures et prévisions de plus de 30 jours (planifiée chaque nuit) |
-| `php artisan test` | Lance les 62 tests automatisés (aussi lancés par GitHub Actions à chaque envoi) |
+| `php artisan test` | Lance les 66 tests automatisés (aussi lancés par GitHub Actions à chaque envoi) |
 
 ## Fonctionnalités
 
@@ -79,12 +87,36 @@ curl -H "Authorization: Bearer <jeton>" "http://localhost:8000/api/ressources/5?
 curl -H "Authorization: Bearer <jeton>" http://localhost:8000/api/alertes
 ```
 
-## Brancher la vraie maquette
+## Reproduire la vraie maquette (environ une demi-journée)
 
-1. Construire la maquette : [infra/01-maquette-reseau.md](infra/01-maquette-reseau.md)
-2. Configurer pfSense (règles, SNMPv3) : [infra/02-pfsense.md](infra/02-pfsense.md)
-3. Installer Zabbix, les agents, le jeton d'API : [infra/03-zabbix.md](infra/03-zabbix.md)
-4. Dans `.env` : `VIGIE_SOURCE=zabbix`, `ZABBIX_URL`, `ZABBIX_TOKEN`, puis `php artisan vigie:synchroniser`.
+Matériel : un PC avec 8 Go de RAM libres, VirtualBox 7, les ISO pfSense CE 2.7.2 et Debian 13 netinst
+([infra/scripts/telecharger-iso.cmd](infra/scripts/telecharger-iso.cmd)). Chaque étape renvoie à sa documentation.
+
+| # | Étape | Outil | Doc |
+|---|---|---|---|
+| 1 | Créer les VM `pfsense` et `debian-modele` | `infra\scripts\creer-maquette.ps1` | [infra/01](infra/01-maquette-reseau.md) |
+| 2 | Installer pfSense (WAN, LAN 192.168.10.1, OPT1 192.168.20.1), règles, DNS | console + `easyrule` | [infra/02](infra/02-pfsense.md) |
+| 3 | Installer Debian dans le modèle, puis cloner `srv-supervision` et `srv-web` | `creer-maquette.ps1 -Cloner` | [infra/01](infra/01-maquette-reseau.md) |
+| 4 | Personnaliser chaque clone (nom, IP fixe) | `preparer-clone.sh` | [infra/01](infra/01-maquette-reseau.md) |
+| 5 | Installer Zabbix sur srv-supervision, l'agent sur srv-web | `installer-zabbix.sh`, `installer-agent.sh` | [infra/03](infra/03-zabbix.md) |
+| 6 | Passer la carte host-only du PC en 192.168.10.254 | VirtualBox | [infra/01](infra/01-maquette-reseau.md) |
+| 7 | Déclarer les hôtes, le compte `vigie-api` et son jeton, écrire le `.env` | `configurer-zabbix.ps1` | [infra/03](infra/03-zabbix.md) |
+| 8 | SNMPv3 sur pfSense (paquet NET-SNMP), hôte pfSense et item WAN | `ajouter-pfsense.ps1` | [infra/02](infra/02-pfsense.md) |
+| 9 | Brancher Vigie | `php artisan vigie:synchroniser` puis `vigie:cycle` | ci-dessous |
+
+Les scripts `.sh` arrivent dans les VM par un CD virtuel (`creer-iso-scripts.ps1`) : pas de copier-coller.
+Les scripts ne contiennent aucun secret : mots de passe et phrases SNMP sont demandés au clavier, et le jeton
+d'API est écrit directement dans `.env`, qui n'est pas versionné.
+
+Pour la démonstration devant un jury, suivre [docs/05-scenario-demo.md](docs/05-scenario-demo.md).
+
+### Ce que la vraie maquette a appris au projet
+
+Six problèmes que les données simulées ne pouvaient pas montrer, tous corrigés et documentés :
+règles du pare-feu perdues après une coupure brutale (`sync`), DNS filtré par le réseau amont (Unbound en
+*forwarding*, sans DNSSEC), restes de l'installation Debian dans les clones, nom de la clé mémoire dans Zabbix 7.0,
+nom des clés de débit du modèle pfSense, et une **fausse alerte** au démarrage de Zabbix, qui a conduit à exiger
+un cycle de 24 h d'observation avant de prévoir la mémoire et le WAN.
 
 Alertes Telegram : renseigner `TELEGRAM_BOT_TOKEN` (créé avec @BotFather) et `TELEGRAM_CHAT_ID`.
 
@@ -124,6 +156,14 @@ config/vigie.php             Tous les réglages : fenêtres, seuils, clés Zabbi
 ```
 
 ## Captures
+
+Sur la vraie maquette, pendant la démo :
+
+| Verdict et actions conseillées | Courbe réelle et tendance prolongée |
+|---|---|
+| ![Verdict](docs/captures/reel-verdict.jpg) | ![Courbe](docs/captures/reel-courbe.jpg) |
+
+En mode simulation :
 
 | Détail d'une ressource, incident simulé | Équipements |
 |---|---|

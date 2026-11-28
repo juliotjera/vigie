@@ -78,7 +78,7 @@
                 <div><dt>Utilisation actuelle</dt><dd>{{ $p?->valeur_actuelle !== null ? $nombre($p->valeur_actuelle).' %' : 'Inconnue' }}</dd></div>
                 <div><dt>Seuil d'alerte</dt><dd>{{ $ressource->seuil }} %</dd></div>
                 <div><dt>Progression</dt><dd><x-tendance :prevision="$p" />
-                        @if ($p?->tendance)<small>{{ $p->tendance === 'recente' ? 'Accélération sur '.config('vigie.prevision.fenetre_recente_heures').' h' : 'Moyenne sur 7 jours' }}</small>@endif
+                        @if ($p?->tendance)<small>{{ $p->tendance === 'recente' ? 'Accélération sur '.\App\Services\Prevision\PredicteurSaturation::libelleFenetreRecente(true) : 'Moyenne sur 7 jours' }}</small>@endif
                     </dd></div>
                 <div><dt>Fiabilité de la tendance</dt><dd>{{ $p?->fiabilite !== null ? $nombre($p->fiabilite, 2) : 'Inconnue' }}
                         <small>R² sur {{ $p?->nb_mesures ?? 0 }} mesures, 1 = parfaite</small></dd></div>
@@ -95,7 +95,7 @@
                     @endif
                     <li>Vigie trace la droite la plus proche
                         {{ $p->tendance === 'recente'
-                            ? 'des mesures des '.config('vigie.prevision.fenetre_recente_heures').' dernières heures, car elles montent au moins deux fois plus vite que sur 7 jours'
+                            ? 'des mesures des '.\App\Services\Prevision\PredicteurSaturation::libelleFenetreRecente().', car elles montent au moins deux fois plus vite que sur 7 jours'
                             : 'des '.$p->nb_mesures.' mesures '.($p->nettoyage_detecte_le ? 'reçues depuis ce nettoyage' : 'des '.config('vigie.prevision.fenetre_fond_jours').' derniers jours') }}
                         (régression linéaire, méthode des moindres carrés) :
                         <code>utilisation = {{ $nombre($p->ordonnee, 2) }} {{ $p->pente_par_jour >= 0 ? '+' : '−' }} {{ $nombre(abs($p->pente_par_jour), 3) }} × jours</code>,

@@ -19,7 +19,7 @@ return [
         // Tendance de fond : régression sur les 7 derniers jours
         'fenetre_fond_jours' => 7,
         // Tendance récente : régression sur les 6 dernières heures (détecte une accélération)
-        'fenetre_recente_heures' => (int) env('VIGIE_FENETRE_RECENTE_HEURES', 6),
+        'fenetre_recente_heures' => (float) env('VIGIE_FENETRE_RECENTE_HEURES', 6),
         // En dessous de ce nombre de mesures, la prévision est « inconnue »
         'mesures_minimum' => 6,
         // Et en dessous de cette durée d'observation (un hôte qui vient d'être ajouté à Zabbix) :
