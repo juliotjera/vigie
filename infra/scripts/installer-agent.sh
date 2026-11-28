@@ -3,6 +3,7 @@
 # Usage : sudo bash installer-agent.sh [--psk]
 #   --psk : chiffre les échanges avec le serveur Zabbix (TLS par clé partagée)
 set -euo pipefail
+trap 'echo "ÉCHEC ligne $LINENO : $BASH_COMMAND" >&2' ERR
 
 SERVEUR_ZABBIX="192.168.10.20"
 VERSION="7.0"
@@ -13,6 +14,10 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
+# Reliquat d'une installation Debian interrompue : empêche les paquets de démarrer leurs services
+if [[ -f /usr/sbin/policy-rc.d ]] && grep -qx 'exit 101' /usr/sbin/policy-rc.d; then
+    rm -f /usr/sbin/policy-rc.d
+fi
 # Le CD d'installation Debian reste déclaré dans les sources : apt-get update échouerait dessus
 [[ -f /etc/apt/sources.list ]] && sed -i 's/^deb cdrom:/# deb cdrom:/' /etc/apt/sources.list
 # resolv.conf vidé (par dhcpcd à l'arrêt du modèle) : utiliser la passerelle, c'est-à-dire pfSense

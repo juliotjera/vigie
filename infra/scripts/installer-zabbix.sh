@@ -4,6 +4,7 @@
 #   Le mot de passe de la base est généré au hasard et rangé dans /root/zabbix-bdd.txt (lisible par root seul).
 #   L'interface web est configurée directement : pas d'assistant d'installation à remplir.
 set -euo pipefail
+trap 'echo "ÉCHEC ligne $LINENO : $BASH_COMMAND" >&2' ERR
 
 VERSION="7.0"
 FICHIER_MDP=/root/zabbix-bdd.txt
@@ -23,6 +24,10 @@ else
 fi
 
 echo "==> Sources APT et DNS"
+# Reliquat d'une installation Debian interrompue : empêche les paquets de démarrer leurs services
+if [[ -f /usr/sbin/policy-rc.d ]] && grep -qx 'exit 101' /usr/sbin/policy-rc.d; then
+    rm -f /usr/sbin/policy-rc.d
+fi
 # Le CD d'installation Debian reste déclaré dans les sources : apt-get update échouerait dessus
 [[ -f /etc/apt/sources.list ]] && sed -i 's/^deb cdrom:/# deb cdrom:/' /etc/apt/sources.list
 # resolv.conf vidé (par dhcpcd à l'arrêt du modèle) : utiliser la passerelle, c'est-à-dire pfSense
@@ -53,7 +58,15 @@ SET GLOBAL log_bin_trust_function_creators = 1;
 SQL
 
 if [[ "$(mysql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='zabbix'")" -eq 0 ]]; then
-    SCHEMA=$(ls /usr/share/zabbix/sql-scripts/mysql/server.sql.gz /usr/share/zabbix-sql-scripts/mysql/server.sql.gz 2>/dev/null | head -n 1)
+    # L'emplacement du schéma dépend de la version du paquet zabbix-sql-scripts
+    SCHEMA=""
+    for f in /usr/share/zabbix/sql-scripts/mysql/server.sql.gz /usr/share/zabbix-sql-scripts/mysql/server.sql.gz; do
+        if [[ -f "$f" ]]; then SCHEMA="$f"; break; fi
+    done
+    if [[ -z "$SCHEMA" ]]; then
+        echo "Schéma SQL de Zabbix introuvable (paquet zabbix-sql-scripts)." >&2
+        exit 1
+    fi
     echo "    import du schéma depuis ${SCHEMA} (quelques minutes)"
     zcat "${SCHEMA}" | mysql --default-character-set=utf8mb4 -uzabbix -p"${MDP_BDD}" zabbix
 fi
