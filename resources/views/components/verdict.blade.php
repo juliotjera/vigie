@@ -11,7 +11,7 @@
     <p class="verdict-texte">
         @if ($p === null || $p->niveau === \App\Enums\Niveau::Inconnu)
             <strong>Pas encore de prévision.</strong>
-            <span class="secondaire">Il faut au moins {{ config('vigie.prevision.mesures_minimum') }} mesures couvrant {{ config('vigie.prevision.historique_minimum_heures') }} h d'observation ; {{ $p?->nb_mesures ?? 0 }} mesure(s) pour l'instant.</span>
+            <span class="secondaire">Il faut au moins {{ config('vigie.prevision.mesures_minimum') }} mesures couvrant {{ $ressource->type->estCumulative() ? config('vigie.prevision.historique_minimum_heures') : config('vigie.prevision.historique_minimum_cyclique_heures') }} h d'observation ; {{ $p?->nb_mesures ?? 0 }} mesure(s) pour l'instant.</span>
         @elseif ($p->valeur_actuelle >= $ressource->seuil)
             <strong>Seuil dépassé : {{ $nombre($p->valeur_actuelle) }} % pour un seuil de {{ $ressource->seuil }} %.</strong>
             <span class="secondaire">Une intervention est nécessaire dès maintenant.</span>

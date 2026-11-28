@@ -35,7 +35,10 @@ class PredicteurSaturation
         private int $fenetreRecenteHeures = 6,
         private int $joursCritique = 7,
         private int $joursAttention = 30,
-        private int $historiqueMinimumHeures = 24,
+        // Recul minimum avant d'extrapoler : quelques heures pour un disque qui ne fait que se remplir,
+        // un cycle jour/nuit complet pour une ressource cyclique (mémoire, WAN)
+        private int $historiqueMinimumHeures = 6,
+        private int $historiqueMinimumCycliqueHeures = 24,
     ) {}
 
     public static function depuisConfiguration(): self
@@ -48,6 +51,7 @@ class PredicteurSaturation
             $config['jours_critique'],
             $config['jours_attention'],
             $config['historique_minimum_heures'],
+            $config['historique_minimum_cyclique_heures'],
         );
     }
 
@@ -99,7 +103,7 @@ class PredicteurSaturation
         // Trop peu de recul pour extrapoler : une montée de démarrage (caches qui se remplissent)
         // prolongée sur quelques minutes annoncerait une fausse saturation
         $dureeHeures = ($points[$nb - 1][0] - $points[0][0]) * 24;
-        if ($dureeHeures < $this->historiqueMinimumHeures) {
+        if ($dureeHeures < ($cumulative ? $this->historiqueMinimumHeures : $this->historiqueMinimumCycliqueHeures)) {
             return new ResultatPrevision(Niveau::Inconnu, $nb, $valeurActuelle, nettoyageDetecteLe: $nettoyageLe);
         }
 

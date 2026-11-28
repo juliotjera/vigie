@@ -22,8 +22,11 @@ return [
         'fenetre_recente_heures' => (int) env('VIGIE_FENETRE_RECENTE_HEURES', 6),
         // En dessous de ce nombre de mesures, la prévision est « inconnue »
         'mesures_minimum' => 6,
-        // Et en dessous de cette durée d'observation (un hôte qui vient d'être ajouté à Zabbix)
-        'historique_minimum_heures' => (int) env('VIGIE_HISTORIQUE_MINIMUM_HEURES', 24),
+        // Et en dessous de cette durée d'observation (un hôte qui vient d'être ajouté à Zabbix) :
+        // quelques heures pour un disque, qui ne fait que se remplir…
+        'historique_minimum_heures' => (int) env('VIGIE_HISTORIQUE_MINIMUM_HEURES', 6),
+        // …un cycle jour/nuit complet pour la mémoire et le WAN, qui montent et descendent selon l'heure
+        'historique_minimum_cyclique_heures' => 24,
         // Niveaux selon le nombre de jours avant saturation
         'jours_critique' => 7,
         'jours_attention' => 30,

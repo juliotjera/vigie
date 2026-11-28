@@ -89,6 +89,20 @@ class PredicteurSaturationTest extends TestCase
         $this->assertNull($resultat->saturationPrevueLe);
     }
 
+    public function test_un_disque_est_prevu_apres_quelques_heures_seulement(): void
+    {
+        // Disque (cumulatif) observé 7 h, de 40 % à 47 % : la prévision est possible sans attendre 24 h
+        $mesures = [];
+        for ($h = 7; $h >= 0; $h--) {
+            $mesures[] = [$this->maintenant->copy()->subHours($h), 47.0 - $h];
+        }
+
+        $resultat = $this->predicteur->prevoir($mesures, 90, $this->maintenant);
+
+        $this->assertNotSame(Niveau::Inconnu, $resultat->niveau);
+        $this->assertNotNull($resultat->saturationPrevueLe);
+    }
+
     public function test_un_seuil_deja_depasse_reste_critique_meme_avec_peu_d_historique(): void
     {
         $mesures = [];
