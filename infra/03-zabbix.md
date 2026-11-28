@@ -53,8 +53,9 @@ Vigie ne lit que les items dont la clé figure dans `config/vigie.php` (`zabbix.
 | Mémoire | `vm.memory.util` (ou `vm.memory.utilization`) | modèle *Linux by Zabbix agent* (Zabbix 7.0 : `vm.memory.util`) |
 | WAN | `vigie.wan.utilisation` | item calculé, à créer (ci-dessous) |
 
-> Si le modèle pfSense ne fournit pas `vm.memory.utilization`, créer un item calculé avec cette clé à
-> partir des items mémoire du modèle (mémoire utilisée ÷ mémoire totale × 100).
+> Le modèle *PFSense by SNMP* (Zabbix 7.0) ne fournit ni mémoire ni disque : pour Vigie, pfSense apporte le WAN.
+> Ses items propres au pare-feu (table d'états, paquets bloqués) viennent de la MIB BEGEMOT-PF du SNMP intégré ;
+> avec NET-SNMP (nécessaire pour SNMPv3), certains restent « non supportés ». Choix assumé : chiffrement d'abord.
 
 ### Item calculé pour le WAN
 
@@ -68,9 +69,10 @@ Sur l'hôte `pfsense` : *Items → Create item*
 - **Clé** : `vigie.wan.utilisation`
 - **Formule** (abonnement de 20 Mbit/s) :
   ```
-  100 * max(last(//net.if.in[ifHCInOctets.1]), last(//net.if.out[ifHCOutOctets.1])) / 20000000
+  100 * max(last(//net.if.in[1]), last(//net.if.out[1])) / 20000000
   ```
-  Remplacer `.1` par l'index SNMP de `em0` (visible dans les items découverts de l'interface WAN)
+  `net.if.in[1]` et `net.if.out[1]` sont les débits en bit/s de l'interface « em0() » découverte par le modèle
+  (1 = son index SNMP, à vérifier dans *Latest data*)
   et `20000000` par le débit réel de l'abonnement en bit/s.
 - **Type d'information** : Numeric (float). **Unités** : `%`. **Intervalle** : `1m`.
 

@@ -4,13 +4,14 @@
 #   - item calculé vigie.wan.utilisation = débit max (entrant/sortant) de em0 ÷ débit de l'abonnement
 # Prérequis : paquet NET-SNMP installé sur pfSense avec l'utilisateur SNMPv3 zabbix (02-pfsense.md),
 # et configurer-zabbix.ps1 déjà lancé. Les phrases secrètes SNMP sont saisies au clavier, jamais stockées.
-# Usage : .\ajouter-pfsense.ps1 [-DebitWanMbits 20] [-Url http://192.168.10.20/zabbix] [-Utilisateur Admin]
+# Usage : .\ajouter-pfsense.ps1 [-DebitWanMbits 20] [-MettreAJourSnmp] [-Url http://192.168.10.20/zabbix] [-Utilisateur Admin]
 param(
     [int] $DebitWanMbits = 20,
     [string] $Url = 'http://192.168.10.20/zabbix',
     [string] $Utilisateur = 'Admin',
     [string] $AdressePfsense = '192.168.10.1',
-    [string] $InterfaceWan = 'em0'
+    [string] $InterfaceWan = 'em0',
+    [switch] $MettreAJourSnmp
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'zabbix-api.ps1')
@@ -25,26 +26,33 @@ try {
     if (-not $modele) { throw 'Modèle « PFSense by SNMP » introuvable.' }
 
     # --- Interface SNMPv3 : SHA et AES, comme l'utilisateur créé dans NET-SNMP ---
-    Write-Host "Phrases secrètes de l'utilisateur SNMPv3 « zabbix » saisies dans pfSense (8 caractères minimum) :"
-    $details = @{
-        version        = 3
-        bulk           = 1
-        securityname   = 'zabbix'
-        contextname    = ''
-        securitylevel  = 2   # authPriv
-        authprotocol   = 1   # SHA1
-        authpassphrase = (Lire-Secret '  Authentification (SHA)' 8)
-        privprotocol   = 1   # AES128
-        privpassphrase = (Lire-Secret '  Chiffrement (AES)' 8)
+    function Details-Snmp {
+        Write-Host "Phrases secrètes de l'utilisateur SNMPv3 « zabbix » saisies dans pfSense (8 caractères minimum) :"
+        return @{
+            version        = 3
+            bulk           = 1
+            securityname   = 'zabbix'
+            contextname    = ''
+            securitylevel  = 2   # authPriv
+            authprotocol   = 1   # SHA1
+            authpassphrase = (Lire-Secret '  Authentification (SHA)' 8)
+            privprotocol   = 1   # AES128
+            privpassphrase = (Lire-Secret '  Chiffrement (AES)' 8)
+        }
     }
 
     $hote = Premier (Appeler 'host.get' @{ output = @('hostid'); selectInterfaces = @('interfaceid', 'type'); filter = @{ host = @('pfsense') } })
     if ($hote) {
-        $interface = @($hote.interfaces | Where-Object { $_.type -eq '2' })[0]
-        Appeler 'hostinterface.update' @{ interfaceid = $interface.interfaceid; details = $details } | Out-Null
         $hoteId = $hote.hostid
-        Write-Host 'Hôte pfsense déjà déclaré : paramètres SNMPv3 mis à jour'
+        if ($MettreAJourSnmp) {
+            $interface = @($hote.interfaces | Where-Object { $_.type -eq '2' })[0]
+            Appeler 'hostinterface.update' @{ interfaceid = $interface.interfaceid; details = (Details-Snmp) } | Out-Null
+            Write-Host 'Hôte pfsense déjà déclaré : paramètres SNMPv3 mis à jour'
+        } else {
+            Write-Host 'Hôte pfsense déjà déclaré (phrases secrètes inchangées ; -MettreAJourSnmp pour les modifier)'
+        }
     } else {
+        $details = Details-Snmp
         $hoteId = (Appeler 'host.create' @{
             host       = 'pfsense'
             groups     = @(@{ groupid = $groupeId })
@@ -52,8 +60,8 @@ try {
             interfaces = @(@{ type = 2; main = 1; useip = 1; ip = $AdressePfsense; dns = ''; port = '161'; details = $details })
         }).hostids[0]
         Write-Host "Hôte pfsense créé (SNMPv3 authPriv sur ${AdressePfsense}:161, modèle PFSense by SNMP)"
+        $details = $null
     }
-    $details = $null
 
     # --- Vigie doit pouvoir lire le groupe Réseau ---
     $usrgrp = Premier (Appeler 'usergroup.get' @{ output = @('usrgrpid'); selectHostGroupRights = 'extend'; filter = @{ name = @('Vigie') } })
@@ -76,8 +84,9 @@ try {
     for ($essai = 0; $essai -lt 18 -and -not ($entrant -and $sortant); $essai++) {
         Start-Sleep -Seconds 10
         $items = @(Appeler 'item.get' @{ output = @('key_', 'name'); hostids = @($hoteId); search = @{ name = $InterfaceWan } })
-        $entrant = Premier ($items | Where-Object { $_.key_ -like 'net.if.in`[ifHCInOctets.*' })
-        $sortant = Premier ($items | Where-Object { $_.key_ -like 'net.if.out`[ifHCOutOctets.*' })
+        # Débit en bit/s calculé par le modèle : net.if.in[<index SNMP>] et net.if.out[<index SNMP>]
+        $entrant = Premier ($items | Where-Object { $_.key_ -match '^net\.if\.in\[\d+\]$' })
+        $sortant = Premier ($items | Where-Object { $_.key_ -match '^net\.if\.out\[\d+\]$' })
     }
     if (-not ($entrant -and $sortant)) {
         $etat = Premier (Appeler 'host.get' @{ output = @('hostid'); hostids = @($hoteId); selectInterfaces = @('available', 'error') })
