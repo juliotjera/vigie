@@ -27,6 +27,9 @@ rm -f /etc/ssh/ssh_host_*
 dpkg-reconfigure -f noninteractive openssh-server
 
 echo "==> Adresse fixe $ADRESSE sur $CARTE, passerelle et DNS $PASSERELLE (pfSense)"
+# Libérer tout de suite le bail DHCP hérité du modèle : sinon dhcpcd le libère à l'arrêt
+# et vide resolv.conf après qu'on l'a écrit
+ifdown "$CARTE" 2>/dev/null || true
 cat > /etc/network/interfaces <<EOF
 # Configuré par preparer-clone.sh
 source /etc/network/interfaces.d/*

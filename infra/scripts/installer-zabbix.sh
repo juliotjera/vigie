@@ -22,6 +22,14 @@ else
     echo "$MDP_BDD" > "$FICHIER_MDP"
 fi
 
+echo "==> Sources APT et DNS"
+# Le CD d'installation Debian reste déclaré dans les sources : apt-get update échouerait dessus
+[[ -f /etc/apt/sources.list ]] && sed -i 's/^deb cdrom:/# deb cdrom:/' /etc/apt/sources.list
+# resolv.conf vidé (par dhcpcd à l'arrêt du modèle) : utiliser la passerelle, c'est-à-dire pfSense
+if ! grep -q '^nameserver' /etc/resolv.conf; then
+    echo "nameserver $(ip route show default | awk '{print $3; exit}')" > /etc/resolv.conf
+fi
+
 echo "==> Dépôt officiel Zabbix ${VERSION}"
 # wget et les certificats ne sont pas toujours présents sur une Debian minimale
 apt-get update -q
