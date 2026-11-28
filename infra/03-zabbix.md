@@ -58,6 +58,9 @@ Vigie ne lit que les items dont la clé figure dans `config/vigie.php` (`zabbix.
 
 ### Item calculé pour le WAN
 
+[scripts/ajouter-pfsense.ps1](scripts/ajouter-pfsense.ps1) le crée automatiquement : il déclenche la découverte
+des interfaces, retrouve les items de `em0` et écrit la formule. Version manuelle :
+
 Sur l'hôte `pfsense` : *Items → Create item*
 
 - **Nom** : Utilisation du lien WAN

@@ -104,7 +104,15 @@ On installe donc le paquet **NET-SNMP**, qui gère **SNMPv3** (authentification 
      - Niveau : **authPriv**, accès en lecture seule.
 3. **Firewall → Rules → ADMIN** : ajouter en tête `Pass UDP ZABBIX → This firewall port 161`.
 
-Test depuis `srv-supervision` :
+Côté Zabbix, [scripts/ajouter-pfsense.ps1](scripts/ajouter-pfsense.ps1) déclare ensuite l'hôte `pfsense`
+(SNMPv3 SHA/AES, modèle *PFSense by SNMP*), donne à Vigie le droit de lire le groupe *Réseau* et crée
+l'item WAN calculé ; les phrases secrètes sont saisies au clavier :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra\scriptsjouter-pfsense.ps1 -DebitWanMbits 20
+```
+
+Test manuel possible depuis `srv-supervision` :
 
 ```bash
 sudo apt install -y snmp

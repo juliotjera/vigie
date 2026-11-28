@@ -11,41 +11,14 @@ param(
     [string] $FichierEnv = (Join-Path $PSScriptRoot '..\..\.env')
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'zabbix-api.ps1')
 
-$api = "$Url/api_jsonrpc.php"
-$script:session = $null
-$script:numero = 0
-
-function Appeler([string] $methode, $params, [string] $jeton = $script:session) {
-    $script:numero++
-    $corps = @{ jsonrpc = '2.0'; method = $methode; params = $params; id = $script:numero } | ConvertTo-Json -Depth 10
-    $entetes = @{}
-    if ($jeton) { $entetes['Authorization'] = "Bearer $jeton" }
-    $reponse = Invoke-RestMethod -Uri $api -Method Post -ContentType 'application/json-rpc' -Headers $entetes `
-        -Body ([Text.Encoding]::UTF8.GetBytes($corps))
-    if ($reponse.error) { throw "$methode : $($reponse.error.message) $($reponse.error.data)" }
-    return $reponse.result
-}
-
-function Premier($liste) { if ($liste) { return @($liste)[0] } }
-
-# --- Connexion (le mot de passe est saisi par l'administrateur, jamais stocké) ---
-$version = Appeler 'apiinfo.version' @() $null
-Write-Host "Zabbix $version sur $Url"
-$secret = Read-Host "Mot de passe de $Utilisateur" -AsSecureString
-$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
-try {
-    $motDePasse = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
-    $script:session = Appeler 'user.login' @{ username = $Utilisateur; password = $motDePasse } $null
-} finally {
-    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
-    $motDePasse = $null
-}
+# Le mot de passe est saisi par l'administrateur, jamais stocké
+Connecter-Zabbix $Url $Utilisateur
 
 try {
     # --- Groupe d'hôtes ---
-    $groupe = Premier (Appeler 'hostgroup.get' @{ output = @('groupid'); filter = @{ name = @('Serveurs Linux') } })
-    $groupeId = if ($groupe) { $groupe.groupid } else { (Appeler 'hostgroup.create' @{ name = 'Serveurs Linux' }).groupids[0] }
+    $groupeId = Groupe-Hotes 'Serveurs Linux'
     Write-Host "Groupe d'hôtes « Serveurs Linux » : $groupeId"
 
     $modele = Premier (Appeler 'template.get' @{ output = @('templateid'); filter = @{ host = @('Linux by Zabbix agent') } })
@@ -152,5 +125,5 @@ try {
     Write-Host "Jeton (expire dans un an) écrit dans $chemin"
     Write-Host 'Suite : php artisan config:clear ; php artisan vigie:synchroniser ; php artisan vigie:cycle'
 } finally {
-    try { Appeler 'user.logout' @() | Out-Null } catch { }
+    Deconnecter-Zabbix
 }
