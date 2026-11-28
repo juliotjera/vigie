@@ -24,6 +24,9 @@ class PredicteurSaturation
 
     private const FACTEUR_ACCELERATION = 2;
 
+    /** Au-delà d'un an, une date de saturation extrapolée n'a plus de sens : pas de saturation prévisible. */
+    private const HORIZON_JOURS = 365;
+
     /** Baisse (en points de %) entre deux mesures consécutives qui signale un nettoyage du disque. */
     private const CHUTE_NETTOYAGE = 10;
 
@@ -32,6 +35,7 @@ class PredicteurSaturation
         private int $fenetreRecenteHeures = 6,
         private int $joursCritique = 7,
         private int $joursAttention = 30,
+        private int $historiqueMinimumHeures = 24,
     ) {}
 
     public static function depuisConfiguration(): self
@@ -43,6 +47,7 @@ class PredicteurSaturation
             $config['fenetre_recente_heures'],
             $config['jours_critique'],
             $config['jours_attention'],
+            $config['historique_minimum_heures'],
         );
     }
 
@@ -91,6 +96,13 @@ class PredicteurSaturation
             return $this->resultat(Niveau::Critique, $nb, $valeurActuelle, 'fond', $tendances['fond'], $maintenant->copy(), $nettoyageLe);
         }
 
+        // Trop peu de recul pour extrapoler : une montée de démarrage (caches qui se remplissent)
+        // prolongée sur quelques minutes annoncerait une fausse saturation
+        $dureeHeures = ($points[$nb - 1][0] - $points[0][0]) * 24;
+        if ($dureeHeures < $this->historiqueMinimumHeures) {
+            return new ResultatPrevision(Niveau::Inconnu, $nb, $valeurActuelle, nettoyageDetecteLe: $nettoyageLe);
+        }
+
         // Retient la tendance qui atteint le seuil le plus tôt
         $retenue = 'fond';
         $joursRestants = null;
@@ -98,7 +110,7 @@ class PredicteurSaturation
         foreach ($tendances as $nom => $regression) {
             $x = $regression->abscissePour($seuil);
 
-            if ($x !== null && ($joursRestants === null || $x < $joursRestants)) {
+            if ($x !== null && $x <= self::HORIZON_JOURS && ($joursRestants === null || $x < $joursRestants)) {
                 $retenue = $nom;
                 $joursRestants = max(0.0, $x);
             }

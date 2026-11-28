@@ -73,13 +73,18 @@ On retient ensuite la date de saturation **la plus proche** des deux tendances.
 
 | Situation | Niveau |
 |---|---|
-| Moins de 6 mesures | Données insuffisantes |
-| Valeur actuelle ≥ seuil | Critique (seuil atteint) |
+| Valeur actuelle ≥ seuil | Critique (seuil atteint), même avec peu d'historique |
+| Moins de 6 mesures, ou moins de 24 h d'observation | Données insuffisantes |
 | Saturation dans moins de 7 jours | Critique |
 | Saturation dans moins de 30 jours | Attention |
 | Saturation au-delà de 30 jours, ou pente nulle ou négative | Normal |
+| Saturation au-delà d'un an | Normal, sans date (extrapoler si loin n'a pas de sens) |
 
 Tous ces paramètres sont dans `config/vigie.php`.
+
+Les 24 h minimum (`VIGIE_HISTORIQUE_MINIMUM_HEURES`) viennent de la maquette réelle : un serveur Zabbix
+qui démarre remplit ses caches, sa mémoire monte pendant quelques dizaines de minutes, et la droite
+prolongée annonçait « saturation dans 3 heures ». Sans recul, Vigie préfère dire qu'il ne sait pas.
 
 ## Limites assumées et évolutions possibles
 

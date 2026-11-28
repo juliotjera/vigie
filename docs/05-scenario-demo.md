@@ -30,6 +30,8 @@ Remise à zéro après la démo : `php artisan vigie:incident srv-fichiers --ann
 
 Prérequis : `VIGIE_SOURCE=zabbix`, synchronisation faite ([infra/03](../infra/03-zabbix.md)),
 et `VIGIE_FENETRE_RECENTE_HEURES=1` pour que la tendance récente réagisse en quelques minutes.
+Les serveurs doivent être supervisés depuis au moins 24 h ; sinon, pour une répétition, baisser
+`VIGIE_HISTORIQUE_MINIMUM_HEURES` (par exemple à 1).
 
 1. Sur `srv-fichiers` : `sudo bash remplir-disque.sh 93 300 30` (300 Mo toutes les 30 s).
 2. Montrer *Monitoring → Latest data* dans Zabbix : le % utilisé monte.

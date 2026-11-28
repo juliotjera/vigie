@@ -75,6 +75,40 @@ class PredicteurSaturationTest extends TestCase
         $this->assertNotNull($resultat->saturationPrevueLe); // la date reste connue, juste lointaine
     }
 
+    public function test_inconnu_si_l_historique_couvre_moins_de_24_heures(): void
+    {
+        // Cas réel : 25 minutes de mémoire d'un Zabbix qui démarre, en forte montée
+        $mesures = [];
+        for ($m = 25; $m >= 0; $m--) {
+            $mesures[] = [$this->maintenant->copy()->subMinutes($m), 30 + (25 - $m) * 0.4];
+        }
+
+        $resultat = $this->predicteur->prevoir($mesures, 90, $this->maintenant, cumulative: false);
+
+        $this->assertSame(Niveau::Inconnu, $resultat->niveau);
+        $this->assertNull($resultat->saturationPrevueLe);
+    }
+
+    public function test_un_seuil_deja_depasse_reste_critique_meme_avec_peu_d_historique(): void
+    {
+        $mesures = [];
+        for ($m = 10; $m >= 0; $m--) {
+            $mesures[] = [$this->maintenant->copy()->subMinutes($m), 95.0];
+        }
+
+        $this->assertSame(Niveau::Critique, $this->predicteur->prevoir($mesures, 90, $this->maintenant)->niveau);
+    }
+
+    public function test_pas_de_date_si_la_saturation_est_au_dela_d_un_an(): void
+    {
+        // Ressource quasi stable (cas réel : mémoire d'un serveur au repos) : la droite atteindrait
+        // le seuil dans des milliers d'années, ce qui ne doit ni planter ni afficher de date
+        $resultat = $this->predicteur->prevoir($this->serie(10, 0.0001), 90, $this->maintenant);
+
+        $this->assertSame(Niveau::Ok, $resultat->niveau);
+        $this->assertNull($resultat->saturationPrevueLe);
+    }
+
     public function test_critique_immediat_si_le_seuil_est_deja_atteint(): void
     {
         $mesures = $this->serie(80, 0);
